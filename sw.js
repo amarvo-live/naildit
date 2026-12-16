@@ -1,7 +1,7 @@
 /* Nail'd it — service worker (PWA)
    v2: network-first للصفحة والسكربت والستايل، عشان أي تحديث يوصل على طول.
    الكاش للصور بس (أسرع تحميل)، والـAPI بتاع الحجز دايماً من الشبكة. */
-var CACHE = 'nailedit-v3';
+var CACHE = 'nailedit-v4';
 var IMAGES = [
   'favicon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
   'hero-nude.jpg', 'hero-set.jpg', 'storefront.jpg', 'studio-chair.jpg',
