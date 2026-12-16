@@ -497,8 +497,8 @@
   }
 
   // الإرسال كـbeacon (GET على Web App) — مش بيتلغي لما الصفحة تتنقل أو تفتح واتساب
-  function bookUrl(data) {
-    return endpointUrl("action=book"
+  function bookUrl(data, base) {
+    var qs = "action=book"
       + "&code=" + encodeURIComponent(data.code || "")
       + "&name=" + encodeURIComponent(data.name || "")
       + "&phone=" + encodeURIComponent(data.phone || "")
@@ -507,14 +507,26 @@
       + "&payment=" + encodeURIComponent(data.payment || "")
       + "&day=" + encodeURIComponent(data.date || "")
       + "&time=" + encodeURIComponent(data.time || "")
-      + "&hp=");
+      + "&hp=";
+    var b = base || cfg.bookingEndpoint || "";
+    return b + (b.indexOf("?") === -1 ? "?" : "&") + qs;
   }
 
-  function bookBeacon(data) {
-    var url = bookUrl(data);
+  function pingUrl(url) {
     try { if (navigator.sendBeacon) navigator.sendBeacon(url); } catch (e) {}
     try { var img = new Image(); img.src = url + "&r=" + Math.random(); } catch (e2) {}
+  }
+
+  // بنبعت للـWorker، ولو مش قابل للوصول بنبعت للـApps Script مباشرة كخطة بديلة.
+  // السيرفر بيمنع التكرار بنفس الكود، فمهما اتبعت مرتين الصف واحد.
+  function bookBeacon(data) {
+    pingUrl(bookUrl(data));
+    if (cfg.bookingFallback) pingUrl(bookUrl(data, cfg.bookingFallback));
     return true;
+  }
+
+  function rememberError(msg) {
+    try { localStorage.setItem("naildit_last_error", new Date().toISOString() + " | " + msg); } catch (e) {}
   }
 
   // لو الإرسال فشل، الحجز بيفضل محفوظ هنا ويتعاد إرساله أول ما الصفحة تفتح تاني
@@ -537,12 +549,31 @@
 
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
+  function statusUrl(base, data) {
+    var b = base || cfg.bookingEndpoint || "";
+    return b + (b.indexOf("?") === -1 ? "?" : "&")
+      + "action=status&code=" + encodeURIComponent(data.code)
+      + "&phone=" + encodeURIComponent(data.phone);
+  }
+
   function checkStatus(data) {
-    return fetch(endpointUrl("action=status&code=" + encodeURIComponent(data.code)
-      + "&phone=" + encodeURIComponent(data.phone)), { cache: "no-store" })
+    return fetch(statusUrl(cfg.bookingEndpoint, data), { cache: "no-store" })
       .then(function (r) { return r.json(); })
-      .then(function (out) { return !!(out && out.ok && out.found); })
-      .catch(function () { return false; });
+      .then(function (out) {
+        if (out && out.ok && out.found) return true;
+        if (!cfg.bookingFallback) return false;
+        return fetch(statusUrl(cfg.bookingFallback, data), { cache: "no-store" })
+          .then(function (r2) { return r2.json(); })
+          .then(function (o2) { return !!(o2 && o2.ok && o2.found); })
+          .catch(function () { return false; });
+      })
+      .catch(function () {
+        if (!cfg.bookingFallback) return false;
+        return fetch(statusUrl(cfg.bookingFallback, data), { cache: "no-store" })
+          .then(function (r3) { return r3.json(); })
+          .then(function (o3) { return !!(o3 && o3.ok && o3.found); })
+          .catch(function () { return false; });
+      });
   }
 
   function bookingMessage(data) {
@@ -612,6 +643,7 @@
     if (note) {
       if (opts.unverified) {
         note.hidden = false;
+        rememberError("booking not confirmed: " + (data && data.code));
         note.textContent = "Your booking is not saved in our system yet \u2014 WhatsApp just opened with your code, time and services. Send it and we will add the booking and hold the slot for you.";
       } else if (cfg.bookingEndpoint) {
         note.hidden = false;
