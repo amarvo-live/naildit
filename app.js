@@ -496,10 +496,9 @@
     }).then(function (res) { return res.json(); });
   }
 
-  // الإرسال بـGET على Web App مع mode:'no-cors' — بيتنفّذ على السيرفر حتى لو المتصفح
-  // مش قادر يقرأ الرد، وبيتخطى الـCORS نهائيًا.
-  function bookViaGet(data) {
-    var q = endpointUrl("action=book"
+  // الإرسال كـbeacon (GET على Web App) — مش بيتلغي لما الصفحة تتنقل أو تفتح واتساب
+  function bookUrl(data) {
+    return endpointUrl("action=book"
       + "&code=" + encodeURIComponent(data.code || "")
       + "&name=" + encodeURIComponent(data.name || "")
       + "&phone=" + encodeURIComponent(data.phone || "")
@@ -509,9 +508,38 @@
       + "&day=" + encodeURIComponent(data.date || "")
       + "&time=" + encodeURIComponent(data.time || "")
       + "&hp=");
-    return fetch(q, { mode: "no-cors", cache: "no-store" })
-      .then(function () { return true; })
-      .catch(function () { return false; });
+  }
+
+  function bookBeacon(data) {
+    var url = bookUrl(data);
+    try { if (navigator.sendBeacon) navigator.sendBeacon(url); } catch (e) {}
+    try { var img = new Image(); img.src = url + "&r=" + Math.random(); } catch (e2) {}
+    return true;
+  }
+
+  // لو الإرسال فشل، الحجز بيفضل محفوظ هنا ويتعاد إرساله أول ما الصفحة تفتح تاني
+  function savePending(data) {
+    try { localStorage.setItem("naildit_pending", JSON.stringify(data)); } catch (e) {}
+  }
+  function clearPending() {
+    try { localStorage.removeItem("naildit_pending"); } catch (e) {}
+  }
+  function flushPending() {
+    var raw = null;
+    try { raw = localStorage.getItem("naildit_pending"); } catch (e) { return; }
+    if (!raw) return;
+    var d = null;
+    try { d = JSON.parse(raw); } catch (e2) { return; }
+    if (!d || !d.code || !d.phone) { clearPending(); return; }
+    bookBeacon(d);
+    wait(2000).then(function () { return checkStatus(d); }).then(function (found) { if (found) clearPending(); });
+  }
+
+  function openWa(url, preWin) {
+    if (preWin && !preWin.closed) {
+      try { preWin.location.href = url; return; } catch (e) {}
+    }
+    try { window.open(url, "_blank", "noopener"); } catch (e2) {}
   }
 
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -619,84 +647,45 @@
       return;
     }
 
-    // الكود بيتولد هنا — والعميلة تشوف التأكيد على طول، والطلب يمشي في الخلفية
     if (!data.code) data.code = newCode();
+
+    // نافذة واتساب بتتفتح فاضية من دلوقتي (المتصفح بيسمح بيها لأنها جوه الضغطة)،
+    // ومش بنحوّلها غير بعد ما الإرسال يخلص — عشان مفيش طلب بيتلغي.
+    var preWin = null;
+    try { preWin = window.open("", "_blank"); } catch (e) {}
+
     statusEl.className = "form-status";
     statusEl.textContent = "";
+    if (label) label.textContent = "Saving your booking\u2026";
+    button.disabled = true;
 
-    // واتساب يفتح على طول برسالة فيها الكود والموعد — حتى لو النت قطع أو السيرفر ماردش
-    try {
-      window.open("https://wa.me/" + digitsOnly(cfg.whatsapp)
-        + "?text=" + encodeURIComponent(bookingMessage(data)), "_blank", "noopener");
-    } catch (openErr) {}
+    var waUrl = "https://wa.me/" + digitsOnly(cfg.whatsapp)
+      + "?text=" + encodeURIComponent(bookingMessage(data));
 
-    showDone(data);
-    working(false);
+    savePending(data);
+    bookBeacon(data);
 
-    function failSoft() {
-      var note = document.getElementById("doneNote");
-      if (note) {
-        note.hidden = false;
-        note.textContent = "We could not reach our booking system from your network, so please tap Send on WhatsApp below \u2014 your code and time are already in the message and we will hold the slot for you.";
-      }
+    function finish(verified) {
+      if (verified) clearPending();
+      showDone(data, verified ? {} : { unverified: true });
+      openWa(waUrl, preWin);
+      working(false);
     }
 
-    function realError(msg, alternatives) {
-      doneBox.hidden = true;
-      form.hidden = false;
-      statusEl.className = "form-status is-error";
-      statusEl.textContent = msg;
-      if (alternatives) refreshSlots();
-    }
-
-    function handled(out) {
-      if (out && out.ok) {
-        if (out.code && out.code !== data.code) {
-          data.code = String(out.code).toUpperCase();
-          var codeVal = document.getElementById("doneCodeValue");
-          if (codeVal) codeVal.textContent = data.code;
-        }
-        return true;
-      }
-      if (out && out.error === "closed_day") {
-        realError("The studio is closed that day. Please pick another day.");
-        return true;
-      }
-      if (out && out.error === "slot_taken") {
-        var alt = (out.alternatives || []).map(prettyTime).join(" \u00b7 ");
-        realError(alt ? "That time was just taken. Still free: " + alt
-                      : "That time was just taken. Please try another day or time.", true);
-        return true;
-      }
-      return false;
-    }
-
-    function setNote(txt) {
-      var note = document.getElementById("doneNote");
-      if (note) { note.hidden = false; note.textContent = txt; }
-      var cb = document.getElementById("doneCode");
-      var lbl = cb ? cb.querySelector(".done-code-label") : null;
-      if (lbl) lbl.textContent = "Your reference (send it on WhatsApp)";
-    }
-    function clearNote() {
-      var note = document.getElementById("doneNote");
-      if (note) { note.hidden = true; note.textContent = ""; }
-    }
-
-    function verify(attempt) {
-      return wait(2000).then(function () { return checkStatus(data); }).then(function (found) {
-        if (found) { clearNote(); return true; }
-        if (attempt >= 2) {
-          setNote("We could not confirm your booking in our system from this network. WhatsApp just opened with your code, time and services \u2014 send it and we will add the booking and hold the slot for you.");
-          return false;
-        }
-        return bookViaGet(data).then(function () { return verify(attempt + 1); });
+    wait(1800)
+      .then(function () { return checkStatus(data); })
+      .then(function (found) {
+        if (found) { finish(true); return true; }
+        bookBeacon(data);
+        return wait(2000).then(function () { return checkStatus(data); }).then(function (f2) {
+          finish(!!f2);
+          return true;
+        });
+      })
+      .catch(function () {
+        bookBeacon(data);
+        wait(2000).then(function () { return checkStatus(data); }).then(function (f3) { finish(!!f3); });
       });
-    }
-
-    bookViaGet(data).then(function () { return verify(1); }).catch(function () {
-      setNote("We could not confirm your booking in our system from this network. WhatsApp just opened with your code, time and services \u2014 send it and we will add the booking and hold the slot for you.");
-    });
   }
 
   function wireForm() {
@@ -976,6 +965,7 @@
     wireInstagram();
     fillConfigFields();
     applyDeposit();
+  flushPending();
   wireForm();
     wireLookup();
     loadServices();
