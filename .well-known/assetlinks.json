@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "dev.pages.naildit_avt.twa",
+    "sha256_cert_fingerprints": ["D5:09:A2:B3:FF:B7:84:71:EC:4F:91:9C:69:28:52:D3:E5:3D:38:6C:20:DE:22:A6:03:81:67:E7:49:3D:3F:9C"]
+  }
+}]
