@@ -146,6 +146,7 @@
       .then(function (r) { return r.json(); })
       .then(function (out) {
         if (!out || !out.ok || !out.services || !out.services.length) return;
+        if (out.deposit) cfg.deposit = out.deposit;
         cfg.services = out.services.map(function (s) {
           return {
             name: s.name,
@@ -157,6 +158,7 @@
         renderPickers();
         renderServiceCards();
         updateTotal();
+        applyDeposit();
       })
       .catch(function () {});
   }
@@ -269,6 +271,32 @@
     var sum = 0;
     names.forEach(function (n) { sum += map[n] || 0; });
     return sum;
+  }
+
+  // مبلغ الديبوزيت والرقمين بيجوا من تاب Settings في الشيت (?action=services)
+  function depositData() {
+    var d = cfg.deposit || {};
+    return {
+      amount: Number(d.amount) > 0 ? Number(d.amount) : 150,
+      instapay: d.instapay || "01021902208",
+      vodafone: d.vodafone || "01021902206",
+      name: d.name || "Amr"
+    };
+  }
+
+  function applyDeposit() {
+    var d = depositData();
+    var pairs = [
+      ["#depositAmount", d.amount], ["#doneDepositAmount", d.amount],
+      ["#depositAmount2", d.amount], ["#doneDepositAmount2", d.amount],
+      ["#depositInstapay", d.instapay], ["#doneInstapay", d.instapay],
+      ["#depositVodafone", d.vodafone], ["#doneVodafone", d.vodafone],
+      ["#depositName", d.name], ["#doneDepositName", d.name]
+    ];
+    pairs.forEach(function (p) {
+      var el = document.querySelector(p[0]);
+      if (el) el.textContent = String(p[1]);
+    });
   }
 
   function updateTotal() {
@@ -458,6 +486,13 @@
     if (data.services.indexOf("Design") !== -1) lines.push("Design: extra, priced by design");
     if (data.total) lines.push("Total from: EGP " + data.total + " (without design)");
     if (data.payment) lines.push("Payment: " + data.payment);
+    var dep = depositData();
+    lines.push("Deposit: EGP " + dep.amount + " - InstaPay " + dep.instapay
+      + " / Vodafone Cash " + dep.vodafone + " (name " + dep.name + ")");
+    lines.push("Your slot is held for now. It's confirmed as soon as the EGP " + dep.amount
+      + " deposit arrives — if it doesn't, we'll release the slot to other clients.");
+    lines.push("الموعد محجوز لك مؤقتًا، ويتأكد أول ما يوصل الديبوزيت. لو مجاش، بنرجّع الموعد لعميلة تانية.");
+    lines.push("Transfer screenshot attached");
     lines.push("Day: " + prettyDate(data.date));
     lines.push("Time: " + prettyTime(data.time));
     if (data.code) lines.push("Booking code: " + data.code);
@@ -476,6 +511,9 @@
     ];
     if (data.total) rows.push(["Total from", "EGP " + data.total]);
     if (data.payment) rows.push(["Payment", data.payment]);
+    var dep = depositData();
+    rows.push(["Deposit", "EGP " + dep.amount + " (" + dep.name + ")"]);
+    rows.push(["Status", "Pending deposit"]);
 
     rows.forEach(function (row) {
       var li = document.createElement("li");
@@ -699,7 +737,7 @@
       list.innerHTML = "";
       if (!bookings.length) {
         status.className = "form-status";
-        status.textContent = "No booking with that code and number. Check the 6-character code and your number, or the booking may have been cancelled.";
+        status.textContent = "No booking with that code and number. Check the 6-character code and your number, or the slot may have been released.";
         return;
       }
       status.className = "form-status";
@@ -736,7 +774,7 @@
           li.classList.add("is-canceled");
           var flag = document.createElement("span");
           flag.className = "bi-cancel";
-          flag.textContent = "This booking was cancelled. Message us if you would like a new appointment.";
+          flag.textContent = "This slot is no longer held. Message us and we will find you a new time.";
           li.appendChild(flag);
         }
 
@@ -842,7 +880,8 @@
     wireWhatsApp();
     wireInstagram();
     fillConfigFields();
-    wireForm();
+    applyDeposit();
+  wireForm();
     wireLookup();
     loadServices();
     setYear();
