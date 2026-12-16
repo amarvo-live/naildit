@@ -1,0 +1,585 @@
+/**
+ * Nail'd it — Bookings (Apps Script Web App)
+ * ==========================================
+ * الشيت: "Nail'd it — Bookings" (تاب لكل شهر، جدول عادي صف لكل حجز)
+ *
+ * إزاي تنشره: من جوه الشيت → Extensions → Apps Script → الصق الكود ده كله في Code.gs
+ * → Deploy → New deployment → Web app → Execute as: Me / Who has access: Anyone.
+ *
+ * الموقع بيكلّم الـWeb App بـ:
+ *   GET  ?action=slots&date=YYYY-MM-DD&services=Fake%20nails,Pedicure
+ *        → { ok, minutes, slots: ["12:00", "12:30", ...] }   (أوقات بس، من غير أي بيانات عملاء)
+ *   GET  ?action=lookup&code=K7M2QX&phone=01012345678
+ *        → { ok, bookings: [{ code, date, time, service, staff, payment, total, minutes, status }] }
+ *          (حجزها هي بس، ومفيش اسم ولا رقم ولا أي حجز تاني)
+ *   POST { name, phone, services:[], total, payment, date, time, hp }
+ *        → { ok, code }
+ *
+ * الخصوصية:
+ * • كل حجز بياخد كود عشوائي 6 خانات. الاستعلام بيطلب الكود + الرقم مع بعض.
+ * • مفيش endpoint بيرجّع كل الحجوزات.
+ * • خانة مخفية (honeypot) + 3 حجوزات بالكتير من نفس الرقم في اليوم.
+ *
+ * الإلغاء: غيّر الحالة لـ Cancelled (أو اكتب ملغي / اتلغى / cancel في أي خانة)،
+ * أو امسح الصف. الموقع بيسأل الشيت كل مرة، فالتغيير بيظهر على طول.
+ */
+
+var SHEET_ID = '1jGV5MXlb_jJacKTxnSpmioosxOFZ4YbMLj3zPR5YxYU';
+
+var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
+              'July', 'August', 'September', 'October', 'November', 'December'];
+var WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+var HEADERS = ['Date', 'Day', 'Time', 'Technician', 'Services', 'Total (EGP)',
+               'Payment', 'Code', 'Status', 'Client', 'Phone', 'Notes'];
+var LAST_COL = HEADERS.length;
+var COL = {
+  DATE: 1, DAY: 2, TIME: 3, TECH: 4, SERVICES: 5, TOTAL: 6,
+  PAYMENT: 7, CODE: 8, STATUS: 9, CLIENT: 10, PHONE: 11, NOTES: 12
+};
+
+// البنات اللي بتتحسب في المواعيد
+var STAFF = ['Doha', 'Omnia', 'Gana'];
+
+// مدة كل خدمة بالدقايق (بالأسماء اللي الموقع بيبعتها)
+var DURATIONS = {
+  'Fake nails': 60, 'Refill': 90, 'Hard gel': 120, 'Gel polish': 90, 'Design': 30,
+  'Pedicure': 45, 'Gel feet': 60, 'Lashes': 60, 'Treatment': 60, 'Skin care': 45,
+  'Removal': 30, 'Not sure yet': 90,
+  // أسماء عربية لو حد كتبها بإيده في الشيت
+  'فيك': 60, 'ريفيل': 90, 'هارد جل': 120, 'جل': 90, 'ديزاين': 30,
+  'بديكير': 45, 'جل رجل': 60, 'رموش': 60, 'تريتمنت': 60, 'سكين كير': 45,
+  'ريموف': 30, 'مش عارفة لسه': 90
+};
+var DEFAULT_DURATION = 90;
+
+// مواعيد العمل (بالدقايق من نص الليل) والخطوة
+var OPEN_MIN = 12 * 60, CLOSE_MIN = 21 * 60, STEP_MIN = 30;
+var CLOSED_WEEKDAYS = [0];  // 0 = الأحد
+
+var CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+var CODE_LEN = 6;
+var MAX_BOOKINGS_PER_DAY = 3;
+var CANCEL_WORDS = ['cancel', 'ملغي', 'ملغى', 'اتلغى', 'الغاء', 'إلغاء'];
+
+
+/* ============================ نقاط الدخول ============================ */
+
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  var action = p.action || '';
+  try {
+    if (action === 'slots') {
+      var services = splitServices(p.services);
+      var minutes = durationOfNames(services);
+      return json({ ok: true, date: clean(p.date), minutes: minutes, slots: freeTimes(clean(p.date), minutes) });
+    }
+    if (action === 'lookup') {
+      return json({ ok: true, bookings: lookup(clean(p.code), clean(p.phone)) });
+    }
+    return json({ ok: true, service: 'naildit-bookings', version: 2 });
+  } catch (err) {
+    return json({ ok: false, error: errText(err) });
+  }
+}
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+    var raw = (e && e.postData && e.postData.contents) || '{}';
+    var data = JSON.parse(raw);
+    var out = addBooking(data);
+    return json({ ok: true, code: out.code, row: out.row, sheet: out.sheet });
+  } catch (err) {
+    var res = { ok: false, error: errText(err) };
+    if (err && err.alternatives) res.alternatives = err.alternatives;
+    return json(res);
+  } finally {
+    try { lock.releaseLock(); } catch (ignore) {}
+  }
+}
+
+function errText(err) {
+  return String((err && err.message) || err);
+}
+
+
+/* ============================ إعداد الشيت ============================ */
+// شغّلها مرة واحدة من المحرر بعد ما تحط الكود (Setup → Run)
+function setup() {
+  var ss = SpreadsheetApp.openById(SHEET_ID);
+  var sheet = ss.getSheetByName(monthName(new Date()));
+  if (!sheet) sheet = ss.insertSheet(monthName(new Date()));
+
+  sheet.getRange(1, 1, 1, LAST_COL).setValues([HEADERS]);
+  sheet.getRange(1, 1, 1, LAST_COL)
+    .setFontWeight('bold')
+    .setBackground('#F3E3E1')
+    .setFontColor('#7A3F47')
+    .setVerticalAlignment('middle');
+  sheet.setFrozenRows(1);
+  sheet.setRowHeight(1, 34);
+  var widths = [95, 105, 75, 105, 220, 90, 95, 95, 95, 150, 120, 200];
+  for (var i = 0; i < widths.length; i++) sheet.setColumnWidth(i + 1, widths[i]);
+  asText(sheet);
+  if (!sheet.getFilter()) sheet.getRange(1, 1, Math.max(sheet.getLastRow(), 2), LAST_COL).createFilter();
+  return 'ok';
+}
+
+
+/* ============================ الحجز ============================ */
+
+function addBooking(d) {
+  if (clean(d.hp)) throw new Error('rejected');
+
+  var name = clean(d.name);
+  var phone = normalizePhone(d.phone);
+  var services = normalizeServices(d);
+  var serviceText = services.join(' + ');
+  var payment = clean(d.payment);
+  var total = Math.max(0, Math.round(Number(d.total) || 0));
+  var date = parseDate(d.date);
+  var time = parseTime(d.time);
+
+  if (!name || name.length < 2) throw new Error('name');
+  if (!/^01[0125][0-9]{8}$/.test(phone)) throw new Error('phone');
+  if (!serviceText) throw new Error('service');
+  if (!date) throw new Error('date');
+  if (!time) throw new Error('time');
+  if (CLOSED_WEEKDAYS.indexOf(date.getDay()) !== -1) throw new Error('closed_day');
+
+  if (countToday(phone) >= MAX_BOOKINGS_PER_DAY) throw new Error('too_many');
+
+  var minutes = durationOfNames(services);
+  var startMin = time.h * 60 + time.m;
+  var dateIso = formatIso(date);
+  var timeText = hhmm(startMin);
+
+  var ss = SpreadsheetApp.openById(SHEET_ID);
+  var sheet = getMonthSheet(ss, date, true);
+  var rows = readRows(sheet);
+
+  var tech = assignTech(rows, dateIso, startMin, minutes);
+  if (!tech) {
+    var busy = new Error('slot_taken');
+    busy.alternatives = freeTimes(dateIso, minutes).slice(0, 5);
+    throw busy;
+  }
+
+  var code = uniqueCode(rows);
+  var notes = 'Online booking · ' + prettyDuration(minutes);
+
+  var row = [dateIso, WEEKDAYS[date.getDay()], timeText, tech, serviceText,
+             total, payment, code, 'Booked', name, phone, notes];
+
+  var at = insertIndex(sheet, dateIso, timeText);
+  var last = sheet.getLastRow();
+  if (at <= last) {
+    sheet.insertRowBefore(at);
+    if (at > 2) sheet.getRange(at - 1, 1, 1, LAST_COL).copyFormatToRange(sheet, 1, LAST_COL, at, at);
+  }
+  sheet.getRange(at, 1, 1, LAST_COL).setValues([row]);
+  sheet.getRange(at, COL.DATE).setNumberFormat('@').setValue(dateIso);
+  sheet.getRange(at, COL.TIME).setNumberFormat('@').setValue(timeText);
+  sheet.getRange(at, COL.CODE).setNumberFormat('@').setValue(code);
+  sheet.getRange(at, COL.PHONE).setNumberFormat('@').setValue(phone);
+
+  bumpToday(phone);
+  return { code: code, row: at, sheet: sheet.getName() };
+}
+
+
+/* ============================ الاستعلام ============================ */
+
+function lookup(codeRaw, phoneRaw) {
+  var code = clean(codeRaw).toUpperCase();
+  var phone = normalizePhone(phoneRaw);
+  if (!/^[A-Z0-9]{6}$/.test(code)) throw new Error('code');
+  if (!/^01[0125][0-9]{8}$/.test(phone)) throw new Error('phone');
+
+  var ss = SpreadsheetApp.openById(SHEET_ID);
+  var now = new Date();
+  var out = [];
+
+  for (var add = 0; add <= 1; add++) {
+    var m = new Date(now.getFullYear(), now.getMonth() + add, 1);
+    var sheet = ss.getSheetByName(monthName(m));
+    if (!sheet) continue;
+
+    readRows(sheet).forEach(function (r) {
+      if (r.code !== code) return;
+      if (normalizePhone(r.phone) !== phone) return;
+      out.push({
+        code: r.code,
+        date: r.date,
+        time: r.time,
+        service: r.services,
+        staff: r.tech,
+        payment: r.payment,
+        total: r.total,
+        minutes: durationOfText(r.services),
+        status: r.canceled ? 'canceled' : 'booked'
+      });
+    });
+  }
+
+  out.sort(function (a, b) { return (a.date + ' ' + a.time).localeCompare(b.date + ' ' + b.time); });
+  return out.slice(0, 8);
+}
+
+
+/* ============================ المواعيد ============================ */
+
+function freeTimes(dateIso, minutes) {
+  var date = parseDate(dateIso);
+  if (!date || !minutes) return [];
+  if (CLOSED_WEEKDAYS.indexOf(date.getDay()) !== -1) return [];
+
+  var ss = SpreadsheetApp.openById(SHEET_ID);
+  var sheet = ss.getSheetByName(monthName(date));
+  var rows = sheet ? readRows(sheet) : [];
+  var busy = busyOf(rows, dateIso);
+
+  var now = new Date();
+  var isToday = formatIso(now) === dateIso;
+  var earliest = isToday ? (now.getHours() * 60 + now.getMinutes() + 30) : 0;
+
+  var out = [];
+  for (var t = OPEN_MIN; t + minutes <= CLOSE_MIN; t += STEP_MIN) {
+    if (t < earliest) continue;
+    if (freeTechFor(busy, t, t + minutes)) out.push(hhmm(t));
+  }
+  return out;
+}
+
+function assignTech(rows, dateIso, startMin, minutes) {
+  return freeTechFor(busyOf(rows, dateIso), startMin, startMin + minutes);
+}
+
+function busyOf(rows, dateIso) {
+  var busy = [];
+  rows.forEach(function (r) {
+    if (r.date !== dateIso) return;
+    if (r.canceled) return;
+    var start = minutesOf(r.time);
+    if (start < 0) return;
+    busy.push({ tech: String(r.tech || '').trim().toLowerCase(), start: start,
+                end: start + durationOfText(r.services) });
+  });
+  return busy;
+}
+
+// أول بنت فاضية في الميعاد ده (حجز من غير اسم بنت = بيقفل الميعاد على الكل)
+function freeTechFor(busy, start, end) {
+  for (var s = 0; s < STAFF.length; s++) {
+    var who = STAFF[s].toLowerCase();
+    var clash = false;
+    for (var b = 0; b < busy.length; b++) {
+      var bk = busy[b];
+      if (bk.tech && bk.tech !== who) continue;
+      if (start < bk.end && bk.start < end) { clash = true; break; }
+    }
+    if (!clash) return STAFF[s];
+  }
+  return '';
+}
+
+
+/* ============================ قراءة وكتابة الشيت ============================ */
+
+// التاريخ والوقت والكود والموبايل لازم يفضلوا نص (مش تاريخ/رقم)
+function asText(sheet) {
+  [COL.DATE, COL.TIME, COL.CODE, COL.PHONE].forEach(function (col) {
+    sheet.getRange(1, col, sheet.getMaxRows(), 1).setNumberFormat('@');
+  });
+}
+
+function monthName(d) {
+  return MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+}
+
+function getMonthSheet(ss, date, createIfMissing) {
+  var name = monthName(date);
+  var sheet = ss.getSheetByName(name);
+  if (sheet) return sheet;
+  if (!createIfMissing) return null;
+
+  sheet = ss.insertSheet(name);
+  sheet.getRange(1, 1, 1, LAST_COL).setValues([HEADERS]);
+  sheet.getRange(1, 1, 1, LAST_COL)
+    .setFontWeight('bold')
+    .setBackground('#F3E3E1')
+    .setFontColor('#7A3F47');
+  sheet.setFrozenRows(1);
+  asText(sheet);
+  return sheet;
+}
+
+function readRows(sheet) {
+  var last = sheet.getLastRow();
+  if (last < 2) return [];
+  var vals = sheet.getRange(2, 1, last - 1, LAST_COL).getValues();
+  var out = [];
+  for (var i = 0; i < vals.length; i++) {
+    var v = vals[i];
+    var dateIso = toIso(v[COL.DATE - 1]);
+    var client = clean(v[COL.CLIENT - 1]);
+    var code = clean(v[COL.CODE - 1]).toUpperCase();
+    if (!dateIso && !client && !code) continue;  // صف فاضي
+    out.push({
+      row: i + 2,
+      date: dateIso,
+      time: toHHMM(v[COL.TIME - 1]),
+      tech: clean(v[COL.TECH - 1]),
+      services: clean(v[COL.SERVICES - 1]),
+      total: Number(v[COL.TOTAL - 1]) || 0,
+      payment: clean(v[COL.PAYMENT - 1]),
+      code: code,
+      status: clean(v[COL.STATUS - 1]),
+      client: client,
+      phone: clean(v[COL.PHONE - 1]),
+      notes: clean(v[COL.NOTES - 1]),
+      canceled: isCanceledRow(v) || isStruck(sheet, i + 2)
+    });
+  }
+  return out;
+}
+
+function insertIndex(sheet, dateIso, timeText) {
+  var last = sheet.getLastRow();
+  if (last < 2) return 2;
+  var vals = sheet.getRange(2, 1, last - 1, COL.TIME).getValues();
+  for (var i = 0; i < vals.length; i++) {
+    var d = toIso(vals[i][COL.DATE - 1]);
+    var t = toHHMM(vals[i][COL.TIME - 1]);
+    if (!d) continue;
+    if (d > dateIso || (d === dateIso && t > timeText)) return i + 2;
+  }
+  return last + 1;
+}
+
+function isCanceledRow(row) {
+  for (var c = 0; c < row.length; c++) {
+    var v = String(row[c] === null || row[c] === undefined ? '' : row[c]).toLowerCase();
+    if (!v) continue;
+    for (var k = 0; k < CANCEL_WORDS.length; k++) {
+      if (v.indexOf(CANCEL_WORDS[k].toLowerCase()) !== -1) return true;
+    }
+  }
+  return false;
+}
+
+function isStruck(sheet, rowIndex) {
+  try {
+    return sheet.getRange(rowIndex, COL.CLIENT).getTextStyle().isStrikethrough();
+  } catch (err) {
+    return false;
+  }
+}
+
+function uniqueCode(rows) {
+  for (var tries = 0; tries < 20; tries++) {
+    var code = makeCode();
+    var used = false;
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].code === code) { used = true; break; }
+    }
+    if (!used) return code;
+  }
+  return makeCode();
+}
+
+
+/* ============================ عدّاد السبام ============================ */
+
+function rateKey(phone) {
+  var d = new Date();
+  var day = '' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2);
+  return 'rl:' + day + ':' + phone;
+}
+
+function countToday(phone) {
+  var props = PropertiesService.getScriptProperties();
+  return Number(props.getProperty(rateKey(phone)) || 0);
+}
+
+function bumpToday(phone) {
+  var props = PropertiesService.getScriptProperties();
+  var key = rateKey(phone);
+  props.setProperty(key, String(Number(props.getProperty(key) || 0) + 1));
+}
+
+
+/* ============================ أدوات ============================ */
+
+function json(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function clean(v) {
+  return String(v === null || v === undefined ? '' : v).trim().replace(/\s+/g, ' ');
+}
+
+function normalizePhone(v) {
+  var d = String(v === null || v === undefined ? '' : v).replace(/[^0-9]/g, '');
+  if (d.indexOf('0020') === 0) d = d.slice(4);
+  if (d.indexOf('20') === 0 && d.length === 12) d = '0' + d.slice(2);
+  return d;
+}
+
+function normalizeServices(d) {
+  var out = [];
+  if (d && d.services && d.services.length) {
+    for (var i = 0; i < d.services.length; i++) {
+      var s = clean(d.services[i]);
+      if (s && out.indexOf(s) === -1) out.push(s);
+    }
+  } else if (d && d.service) {
+    var one = clean(d.service);
+    if (one) out.push(one);
+  }
+  return out;
+}
+
+function splitServices(v) {
+  if (!v) return [];
+  return String(v).split(/[,،+]/).map(clean).filter(function (x) { return !!x; });
+}
+
+function normService(name) {
+  return clean(name).toLowerCase()
+    .replace(/[\u064a\u0649]/g, 'ي')
+    .replace(/\u0686/g, 'ج')
+    .replace(/\u06a4/g, 'ف')
+    .replace(/\u0629/g, 'ه');
+}
+
+var DURATION_ALIASES = [
+  { min: 120, words: ['extension', 'اكستنشن', 'hard', 'هارد'] },
+  { min: 90,  words: ['refill', 'ريفيل'] },
+  { min: 60,  words: ['treatment', 'تريتمنت'] },
+  { min: 45,  words: ['pedicure', 'بديكير', 'تلميع'] },
+  { min: 30,  words: ['removal', 'ريموف', 'ريموڤ'] },
+  { min: 60,  words: ['lashes', 'lash', 'رموش', 'لاش'] },
+  { min: 60,  words: ['feet', 'foot', 'رجل'] },
+  { min: 30,  words: ['design', 'ديزاين'] },
+  { min: 45,  words: ['skin', 'سكين'] },
+  { min: 60,  words: ['fake', 'فيك'] },
+  { min: 90,  words: ['gel', 'gell', 'polish', 'جل'] },
+  { min: 60,  words: ['nails', 'نيلز'] }
+];
+
+function durationOfName(name) {
+  var n = clean(name);
+  if (DURATIONS[n]) return DURATIONS[n];
+  var t = normService(n);
+  if (!t) return DEFAULT_DURATION;
+  for (var i = 0; i < DURATION_ALIASES.length; i++) {
+    var a = DURATION_ALIASES[i];
+    for (var w = 0; w < a.words.length; w++) {
+      if (t.indexOf(normService(a.words[w])) !== -1) return a.min;
+    }
+  }
+  return DEFAULT_DURATION;
+}
+
+function durationOfNames(names) {
+  var total = 0;
+  (names || []).forEach(function (n) { total += durationOfName(n); });
+  return total;
+}
+
+function durationOfText(text) {
+  var parts = splitServices(text);
+  if (!parts.length) return DEFAULT_DURATION;
+  var total = 0;
+  parts.forEach(function (p) { total += durationOfName(p); });
+  return Math.min(total, 240);
+}
+
+function prettyDuration(mins) {
+  var h = Math.floor(mins / 60), m = mins % 60;
+  var out = '';
+  if (h === 1) out = '1 hr';
+  else if (h > 1) out = h + ' hrs';
+  if (m) out = out ? out + ' ' + m + ' min' : m + ' min';
+  return out || (mins + ' min');
+}
+
+function parseDate(v) {
+  var m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function parseTime(v) {
+  var m = String(v || '').match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  var h = Number(m[1]), mi = Number(m[2]);
+  if (h > 23 || mi > 59) return null;
+  return { h: h, m: mi };
+}
+
+function sheetTz() {
+  try {
+    return SpreadsheetApp.openById(SHEET_ID).getSpreadsheetTimeZone();
+  } catch (err) {
+    return Session.getScriptTimeZone();
+  }
+}
+
+function formatIso(d) {
+  if (!d) return '';
+  var mm = ('0' + (d.getMonth() + 1)).slice(-2);
+  var dd = ('0' + d.getDate()).slice(-2);
+  return d.getFullYear() + '-' + mm + '-' + dd;
+}
+
+function hhmm(mins) {
+  return ('0' + Math.floor(mins / 60)).slice(-2) + ':' + ('0' + (mins % 60)).slice(-2);
+}
+
+function isDateObj(v) {
+  return v instanceof Date || Object.prototype.toString.call(v) === '[object Date]';
+}
+
+function toIso(v) {
+  if (isDateObj(v)) return Utilities.formatDate(v, sheetTz(), 'yyyy-MM-dd');
+  var m = String(v || '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (!m) return '';
+  return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+}
+
+function toHHMM(v) {
+  if (isDateObj(v)) return Utilities.formatDate(v, sheetTz(), 'HH:mm');
+  if (typeof v === 'number') {
+    if (v > 0 && v < 1) {
+      var total = Math.round(v * 24 * 60);
+      return hhmm(total);
+    }
+    if (v >= 1 && v < 24) return hhmm(Math.floor(v) * 60);
+    return '';
+  }
+  var s = String(v || '').trim();
+  var m = s.match(/^(\d{1,2}):(\d{2})/);
+  if (m) return ('0' + m[1]).slice(-2) + ':' + m[2];
+  return '';
+}
+
+function minutesOf(v) {
+  var t = toHHMM(v);
+  if (!t) return -1;
+  var p = t.split(':');
+  return Number(p[0]) * 60 + Number(p[1]);
+}
+
+function makeCode() {
+  var out = '';
+  for (var i = 0; i < CODE_LEN; i++) {
+    out += CODE_ALPHABET.charAt(Math.floor(Math.random() * CODE_ALPHABET.length));
+  }
+  return out;
+}
