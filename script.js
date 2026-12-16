@@ -1,0 +1,739 @@
+/* ==========================================================================
+   Nail'd it — سكربت الصفحة
+   ========================================================================== */
+(function () {
+  "use strict";
+
+  var cfg = window.SALON || {};
+
+  var AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+                   "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+
+  /* ================= أدوات صغيرة ================= */
+
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+
+  function digitsOnly(s) { return String(s || "").replace(/[^0-9]/g, ""); }
+
+  function normalizePhone(raw) {
+    var d = digitsOnly(raw);
+    if (d.indexOf("0020") === 0) d = d.slice(4);
+    if (d.indexOf("20") === 0 && d.length === 12) d = "0" + d.slice(2);
+    return d;
+  }
+
+  function pad(n) { return n < 10 ? "0" + n : String(n); }
+
+  function isoDate(d) {
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+
+  // 15:00 → 3:00 م
+  function prettyTime(hhmm) {
+    var parts = String(hhmm).split(":");
+    var h = parseInt(parts[0], 10);
+    var m = parts[1] || "00";
+    var suffix = h < 12 ? "ص" : "م";
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    return h12 + ":" + m + " " + suffix;
+  }
+
+  // "2026-12-16" → "الثلاثاء 16 ديسمبر 2026"
+  function prettyDate(iso) {
+    var p = String(iso).split("-");
+    var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+    var days = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+    return days[d.getDay()] + " " + d.getDate() + " " + AR_MONTHS[d.getMonth()] + " " + d.getFullYear();
+  }
+
+  /* ================= واتساب ================= */
+
+  function waLink(service) {
+    var num = digitsOnly(cfg.whatsapp);
+    var msg = service
+      ? String(cfg.waMessageService || cfg.waMessage || "").replace("{service}", service)
+      : (cfg.waMessage || "");
+    var base = "https://wa.me/" + num;
+    return msg ? base + "?text=" + encodeURIComponent(msg) : base;
+  }
+
+  function wireWhatsApp() {
+    $$("[data-wa]").forEach(function (el) {
+      el.setAttribute("href", waLink(el.getAttribute("data-service") || ""));
+      el.setAttribute("target", "_blank");
+      el.setAttribute("rel", "noopener");
+    });
+  }
+
+  function wireInstagram() {
+    if (!cfg.instagram) return;
+    $$("[data-ig]").forEach(function (el) { el.setAttribute("href", cfg.instagram); });
+  }
+
+  /* ================= خانات الإعدادات ================= */
+
+  function fillConfigFields() {
+    $$("[data-config]").forEach(function (el) {
+      var key = el.getAttribute("data-config");
+      var val = cfg[key];
+      if (val) {
+        el.textContent = val;
+        el.classList.remove("is-empty");
+      }
+    });
+  }
+
+  /* ================= الفورم ================= */
+
+  var form, doneBox, statusEl, timeSelect, dateInput, nameInput, phoneInput,
+      servicePicker, paymentPicker, totalRow, totalValue, totalDuration;
+
+  var UNSURE = "مش عارفة لسه";
+
+  /* ================= الخدمات وطريقة الدفع ================= */
+
+  function renderPickers() {
+    if (servicePicker) {
+      servicePicker.innerHTML = "";
+      (cfg.services || []).forEach(function (s) {
+        var label = document.createElement("label");
+        label.className = "chip";
+        var input = document.createElement("input");
+        input.type = "checkbox";
+        input.name = "services";
+        input.value = s.name;
+        if (s.price != null) input.setAttribute("data-price", String(s.price));
+        var face = document.createElement("span");
+        face.className = "chip-face";
+        face.appendChild(document.createTextNode(s.name));
+        if (s.price != null) {
+          var em = document.createElement("em");
+          em.textContent = s.price + " ج";
+          face.appendChild(em);
+        }
+        label.appendChild(input);
+        label.appendChild(face);
+        servicePicker.appendChild(label);
+      });
+    }
+
+    if (paymentPicker) {
+      paymentPicker.innerHTML = "";
+      (cfg.payments || []).forEach(function (p) {
+        var label = document.createElement("label");
+        label.className = "chip";
+        var input = document.createElement("input");
+        input.type = "radio";
+        input.name = "payment";
+        input.value = p;
+        var face = document.createElement("span");
+        face.className = "chip-face";
+        face.textContent = p;
+        label.appendChild(input);
+        label.appendChild(face);
+        paymentPicker.appendChild(label);
+      });
+    }
+  }
+
+  function selectedServices() {
+    if (!servicePicker) return [];
+    return $$('input[name="services"]:checked', servicePicker).map(function (i) { return i.value; });
+  }
+
+  function selectedPayment() {
+    var el = paymentPicker ? $('input[name="payment"]:checked', paymentPicker) : null;
+    return el ? el.value : "";
+  }
+
+  function servicesTotal(names) {
+    var map = {};
+    (cfg.services || []).forEach(function (s) { if (s.price != null) map[s.name] = s.price; });
+    var sum = 0, priced = 0;
+    names.forEach(function (n) {
+      if (map[n] != null) { sum += map[n]; priced += 1; }
+    });
+    return { sum: sum, priced: priced };
+  }
+
+  function prettyDuration(mins) {
+    var h = Math.floor(mins / 60), m = mins % 60, out = "";
+    if (h === 1) out = "ساعة";
+    else if (h === 2) out = "ساعتين";
+    else if (h > 2) out = h + " ساعات";
+    if (m === 30) out = out ? out + " ونص" : "نص ساعة";
+    else if (m) out = (out ? out + " و" : "") + m + " دقيقة";
+    return out || (mins + " دقيقة");
+  }
+
+  function servicesMinutes(names) {
+    var map = {};
+    (cfg.services || []).forEach(function (s) { map[s.name] = s.min || 0; });
+    var sum = 0;
+    names.forEach(function (n) { sum += map[n] || 0; });
+    return sum;
+  }
+
+  function updateTotal() {
+    if (!totalRow) return;
+    var names = selectedServices();
+    var t = servicesTotal(names);
+    if (!names.length) { totalRow.hidden = true; return; }
+
+    totalValue.textContent = String(t.sum);
+    var mins = servicesMinutes(names);
+    if (totalDuration) totalDuration.textContent = mins ? "المدة ~ " + prettyDuration(mins) : "";
+    totalRow.hidden = false;
+  }
+
+  function endpointUrl(params) {
+    var base = cfg.bookingEndpoint || "";
+    if (!base) return "";
+    return base + (base.indexOf("?") === -1 ? "?" : "&") + params;
+  }
+
+  // المواعيد: من الشيت لو الفورم متوصل، وإلا من الإعدادات
+  function refreshSlots() {
+    if (!timeSelect) return;
+    var prev = timeSelect.value;
+    var services = selectedServices();
+    var date = dateInput ? dateInput.value : "";
+
+    function reset(text, disabled) {
+      timeSelect.innerHTML = "";
+      var o = document.createElement("option");
+      o.value = ""; o.disabled = true; o.selected = true;
+      o.textContent = text;
+      timeSelect.appendChild(o);
+      timeSelect.disabled = !!disabled;
+    }
+
+    if (!cfg.bookingEndpoint) {
+      reset("اختاري", false);
+      buildSlots();
+      if (prev) timeSelect.value = prev;
+      return;
+    }
+
+    if (!date || !services.length) {
+      reset("اختاري الخدمة واليوم الأول", true);
+      return;
+    }
+
+    reset("بندور على المواعيد…", true);
+
+    fetch(endpointUrl("action=slots&date=" + encodeURIComponent(date)
+                      + "&services=" + encodeURIComponent(services.join(","))),
+          { method: "GET", redirect: "follow" })
+      .then(function (res) { return res.json(); })
+      .then(function (out) {
+        if (!out || !out.ok) throw new Error("slots");
+        var slots = out.slots || [];
+        if (!slots.length) {
+          reset("اليوم ده مفيش مواعيد فاضية، جرّبي يوم تاني", true);
+          return;
+        }
+        reset("اختاري", false);
+        slots.forEach(function (t) {
+          var o = document.createElement("option");
+          o.value = t;
+          o.textContent = prettyTime(t);
+          timeSelect.appendChild(o);
+        });
+        if (prev && slots.indexOf(prev) !== -1) timeSelect.value = prev;
+      })
+      .catch(function () {
+        // لو الشيت مش راضي يرد، منقفلش الفورم: المواعيد الثابتة وبس
+        reset("اختاري", false);
+        buildSlots();
+        if (prev) timeSelect.value = prev;
+      });
+  }
+
+  function buildSlots() {
+    if (!timeSelect) return;
+    var s = cfg.slots || { start: 12, end: 21, step: 30 };
+    var start = s.start, end = s.end, step = s.step || 30;
+    for (var mins = start * 60; mins <= end * 60; mins += step) {
+      var h = Math.floor(mins / 60), m = mins % 60;
+      var value = pad(h) + ":" + pad(m);
+      var opt = document.createElement("option");
+      opt.value = value;
+      opt.textContent = prettyTime(value);
+      timeSelect.appendChild(opt);
+    }
+  }
+
+  function setDateBounds() {
+    if (!dateInput) return;
+    var today = new Date();
+    var max = new Date();
+    max.setDate(max.getDate() + 90);
+    dateInput.min = isoDate(today);
+    dateInput.max = isoDate(max);
+  }
+
+  function clearErrors() {
+    $$(".field-error").forEach(function (p) { p.textContent = ""; });
+    $$(".field.has-error").forEach(function (f) { f.classList.remove("has-error"); });
+    if (statusEl) { statusEl.textContent = ""; statusEl.className = "form-status"; }
+  }
+
+  function setError(name, msg) {
+    var box = $('[data-error-for="' + name + '"]');
+    if (box) {
+      box.textContent = msg;
+      var field = box.closest(".field");
+      if (field) field.classList.add("has-error");
+    }
+  }
+
+  function validate(data) {
+    var ok = true;
+
+    if (!data.name || data.name.length < 2) {
+      setError("name", "اكتبي اسمك");
+      ok = false;
+    }
+
+    if (!/^01[0125][0-9]{8}$/.test(data.phone)) {
+      setError("phone", "رقم موبايل مصري، 11 رقم ويبدأ بـ 01");
+      ok = false;
+    }
+
+    if (!data.services || !data.services.length) {
+      setError("services", "اختاري خدمة واحدة على الأقل");
+      ok = false;
+    }
+
+    if (!data.payment) {
+      setError("payment", "اختاري طريقة الدفع");
+      ok = false;
+    }
+
+    if (!data.date) {
+      setError("date", "اختاري اليوم");
+      ok = false;
+    } else {
+      var picked = new Date(data.date + "T00:00:00");
+      var today = new Date(); today.setHours(0, 0, 0, 0);
+      if (isNaN(picked.getTime()) || picked < today) {
+        setError("date", "اختاري يوم من النهارده ورايح");
+        ok = false;
+      }
+    }
+
+    if (!data.time) {
+      setError("time", "اختاري الساعة");
+      ok = false;
+    }
+
+    return ok;
+  }
+
+  function bookingMessage(data) {
+    var lines = [
+      "حجز من الموقع",
+      "الاسم: " + data.name,
+      "الموبايل: " + data.phone,
+      "الخدمات: " + data.services.join(" + ")
+    ];
+    if (data.total) lines.push("الإجمالي يبدأ من: " + data.total + " ج");
+    if (data.payment) lines.push("الدفع: " + data.payment);
+    lines.push("اليوم: " + prettyDate(data.date));
+    lines.push("الساعة: " + prettyTime(data.time));
+    if (data.code) lines.push("كود الحجز: " + data.code);
+    return lines.join("\n");
+  }
+
+  function showDone(data) {
+    var list = $("#doneList");
+    list.innerHTML = "";
+    var rows = [
+      ["الاسم", data.name],
+      ["الخدمات", data.services.join(" + ")],
+      ["اليوم", prettyDate(data.date)],
+      ["الساعة", prettyTime(data.time)],
+      ["الموبايل", data.phone]
+    ];
+    if (data.total) rows.push(["الإجمالي يبدأ من", data.total + " ج"]);
+    if (data.payment) rows.push(["الدفع", data.payment]);
+
+    rows.forEach(function (row) {
+      var li = document.createElement("li");
+      var k = document.createElement("span"); k.className = "k"; k.textContent = row[0];
+      var v = document.createElement("span"); v.className = "v"; v.textContent = row[1];
+      li.appendChild(k); li.appendChild(v);
+      list.appendChild(li);
+    });
+
+    var doneWa = $("#doneWa");
+    doneWa.setAttribute("href", "https://wa.me/" + digitsOnly(cfg.whatsapp)
+      + "?text=" + encodeURIComponent(bookingMessage(data)));
+    doneWa.setAttribute("target", "_blank");
+    doneWa.setAttribute("rel", "noopener");
+
+    var codeBox = document.getElementById("doneCode");
+    var codeVal = document.getElementById("doneCodeValue");
+    if (codeBox && codeVal && data.code) {
+      codeVal.textContent = data.code;
+      codeBox.hidden = false;
+    }
+
+    var note = document.getElementById("doneNote");
+    if (note && cfg.bookingEndpoint) note.hidden = false;
+
+    form.hidden = true;
+    doneBox.hidden = false;
+    doneBox.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+
+  function submitBooking(data, button) {
+    var label = $(".submit-label", button);
+
+    function working(on) {
+      button.disabled = on;
+      if (label) label.textContent = on ? "بنبعت…" : "تأكيد الحجز";
+    }
+
+    // مفيش endpoint متظبط: الحجز يروح على واتساب
+    if (!cfg.bookingEndpoint) {
+      window.open("https://wa.me/" + digitsOnly(cfg.whatsapp)
+        + "?text=" + encodeURIComponent(bookingMessage(data)), "_blank", "noopener");
+      showDone(data);
+      return;
+    }
+
+    working(true);
+    statusEl.className = "form-status";
+    statusEl.textContent = "";
+
+    fetch(cfg.bookingEndpoint, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(data),
+      redirect: "follow"
+    })
+      .then(function (res) { return res.json(); })
+      .then(function (out) {
+        working(false);
+        if (out && out.ok) {
+          if (out.code) data.code = String(out.code).toUpperCase();
+          showDone(data);
+          return;
+        }
+        if (out && out.error === "closed_day") {
+          statusEl.className = "form-status is-error";
+          statusEl.textContent = "الصالون إجازة اليوم ده. اختاري يوم تاني.";
+          return;
+        }
+        if (out && out.error === "slot_taken") {
+          var alt = (out.alternatives || []).map(prettyTime).join(" · ");
+          statusEl.className = "form-status is-error";
+          statusEl.textContent = alt
+            ? "الميعاد ده اتحجز في نفس اللحظة. فاضل: " + alt
+            : "الميعاد ده اتحجز في نفس اللحظة. جرّبي يوم أو ساعة تانية.";
+          refreshSlots();
+          return;
+        }
+        throw new Error((out && out.error) || "failed");
+      })
+      .catch(function () {
+        working(false);
+        statusEl.className = "form-status is-error";
+        statusEl.innerHTML = "مش عارفين نتأكد إن الحجز وصل. ابعتيه على واتساب من "
+          + '<a href="https://wa.me/' + digitsOnly(cfg.whatsapp) + "?text="
+          + encodeURIComponent(bookingMessage(data)) + '" target="_blank" rel="noopener">هنا</a>'
+          + " عشان يبقى مضمون.";
+      });
+  }
+
+  function wireForm() {
+    form = $("#bookingForm");
+    if (!form) return;
+
+    doneBox = $("#bookDone");
+    statusEl = $(".form-status", form);
+    timeSelect = $("#f-time");
+    dateInput = $("#f-date");
+    nameInput = $("#f-name");
+    phoneInput = $("#f-phone");
+    servicePicker = $("#servicePicker");
+    paymentPicker = $("#paymentPicker");
+    totalRow = $("#totalRow");
+    totalValue = $("#totalValue");
+    totalDuration = $("#totalDuration");
+
+    renderPickers();
+    refreshSlots();
+    setDateBounds();
+
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      clearErrors();
+
+      var services = selectedServices();
+      var data = {
+        name: (nameInput.value || "").trim().replace(/\s+/g, " "),
+        phone: normalizePhone(phoneInput.value),
+        services: services,
+        total: servicesTotal(services).sum,
+        payment: selectedPayment(),
+        date: dateInput.value,
+        time: timeSelect.value,
+        hp: (document.getElementById("f-hp") || {}).value || "",
+        source: "website"
+      };
+
+      if (!validate(data)) {
+        var firstErr = $(".field.has-error input, .field.has-error select");
+        if (firstErr) firstErr.focus();
+        return;
+      }
+
+      submitBooking(data, form.querySelector(".submit-btn, .form-submit"));
+    });
+
+    // اختيار خدمة من الكروت بيعلّم عليها في الفورم
+    $$("[data-service-pick]").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var name = el.getAttribute("data-service-pick");
+        var box = servicePicker ? $('input[name="services"][value="' + name + '"]', servicePicker) : null;
+        if (box) {
+          box.checked = true;
+          $$('input[name="services"]', servicePicker).forEach(function (i) {
+            if (i !== box && i.value === UNSURE) i.checked = false;
+          });
+          updateTotal();
+        }
+        setTimeout(function () { nameInput.focus({ preventScroll: true }); }, 400);
+      });
+    });
+
+    // «مش عارفة لسه» لوحدها، وأي خدمة تانية بتشيلها
+    if (servicePicker) {
+      servicePicker.addEventListener("change", function (ev) {
+        var box = ev.target;
+        if (!box || box.type !== "checkbox") return;
+        if (box.checked) {
+          $$('input[name="services"]', servicePicker).forEach(function (i) {
+            if (i === box) return;
+            if (box.value === UNSURE || i.value === UNSURE) i.checked = false;
+          });
+        }
+        updateTotal();
+        refreshSlots();
+      });
+    }
+
+    if (dateInput) dateInput.addEventListener("change", refreshSlots);
+
+    var again = $("#doneAgain");
+    if (again) {
+      again.addEventListener("click", function () {
+        doneBox.hidden = true;
+        form.hidden = false;
+        form.reset();
+        clearErrors();
+        updateTotal();
+        refreshSlots();
+        form.scrollIntoView({ block: "center", behavior: "smooth" });
+      });
+    }
+  }
+
+  /* ================= اعرفي حجزك ================= */
+
+  var STAFF_FALLBACK = {
+    "do7a": "ضحى", "doha": "ضحى", "ضحى": "ضحى",
+    "omnia": "أمنية", "amnia": "أمنية", "أمنية": "أمنية",
+    "gana": "جنى", "jana": "جنى", "جنى": "جنى",
+    "rashel": "راشيل", "rachel": "راشيل", "راشيل": "راشيل",
+    "fatma": "فاطمة", "فاطمة": "فاطمة"
+  };
+
+  function prettyStaff(raw) {
+    var v = String(raw || "").trim();
+    if (!v) return "";
+    var map = cfg.staffNames || STAFF_FALLBACK;
+    var key = v.toLowerCase().replace(/\s+/g, "");
+    return map[key] || v;
+  }
+
+  function wireLookup() {
+    var section = document.getElementById("lookup");
+    if (!section) return;
+
+    // القسم ده بيظهر بس لما الفورم يبقى متوصل بالشيت
+    if (!cfg.bookingEndpoint) return;
+    section.hidden = false;
+
+    var formEl = document.getElementById("lookupForm");
+    var input = document.getElementById("l-phone");
+    var codeInput = document.getElementById("l-code");
+    var status = document.getElementById("lookupStatus");
+    var list = document.getElementById("lookupList");
+    var button = formEl.querySelector("button");
+
+    function render(bookings) {
+      list.innerHTML = "";
+      if (!bookings.length) {
+        status.className = "form-status";
+        status.textContent = "مفيش حجز بالكود والرقم دول. اتأكدي من الكود (6 حروف أو أرقام) ومن رقمك، أو لو حجزك اتلغى.";
+        return;
+      }
+      status.className = "form-status";
+      status.textContent = "";
+
+      bookings.forEach(function (b) {
+        var li = document.createElement("li");
+        li.className = "booking-item";
+
+        var when = document.createElement("span");
+        when.className = "bi-when";
+        when.textContent = (b.date ? prettyDate(b.date) : "") + (b.time ? " · " + prettyTime(b.time) : "");
+
+        var service = document.createElement("span");
+        service.className = "bi-service";
+        service.textContent = b.services || b.service || "";
+
+        var staff = document.createElement("span");
+        staff.className = "bi-staff";
+        staff.textContent = prettyStaff(b.staff) ? "مع " + prettyStaff(b.staff) : "هنحددلك البنت";
+
+        li.appendChild(when);
+        li.appendChild(service);
+        li.appendChild(staff);
+
+        if (b.payment) {
+          var pay = document.createElement("span");
+          pay.className = "bi-pay";
+          pay.textContent = "الدفع: " + b.payment + (b.total ? " · الإجمالي يبدأ من " + b.total + " ج" : "");
+          li.appendChild(pay);
+        }
+
+        if (b.status === "canceled") {
+          li.classList.add("is-canceled");
+          var flag = document.createElement("span");
+          flag.className = "bi-cancel";
+          flag.textContent = "الحجز ده اتلغى. كلمينا لو تحبي تحددي ميعاد تاني";
+          li.appendChild(flag);
+        }
+
+        list.appendChild(li);
+      });
+    }
+
+    formEl.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var errBox = document.querySelector('[data-error-for="lphone"]');
+      var field = input.closest(".field");
+      var phone = normalizePhone(input.value);
+      var codeErr = document.querySelector('[data-error-for="lcode"]');
+      var codeField = codeInput ? codeInput.closest(".field") : null;
+      var code = (codeInput ? codeInput.value : "").trim().toUpperCase();
+
+      if (errBox) errBox.textContent = "";
+      if (field) field.classList.remove("has-error");
+      if (codeErr) codeErr.textContent = "";
+      if (codeField) codeField.classList.remove("has-error");
+
+      var bad = false;
+      if (!/^[A-Z0-9]{6}$/.test(code)) {
+        if (codeErr) codeErr.textContent = "الكود 6 حروف أو أرقام، زي K7M2QX";
+        if (codeField) codeField.classList.add("has-error");
+        bad = true;
+      }
+      if (!/^01[0125][0-9]{8}$/.test(phone)) {
+        if (errBox) errBox.textContent = "رقم موبايل مصري، 11 رقم ويبدأ بـ 01";
+        if (field) field.classList.add("has-error");
+        bad = true;
+      }
+      if (bad) return;
+
+      button.disabled = true;
+      status.className = "form-status";
+      status.textContent = "بندور…";
+      list.innerHTML = "";
+
+      fetch(endpointUrl("action=lookup&code=" + encodeURIComponent(code)
+                        + "&phone=" + encodeURIComponent(phone)),
+            { method: "GET", redirect: "follow" })
+        .then(function (res) { return res.json(); })
+        .then(function (out) {
+          button.disabled = false;
+          if (!out || !out.ok) throw new Error("lookup failed");
+          render(out.bookings || []);
+        })
+        .catch(function () {
+          button.disabled = false;
+          status.className = "form-status is-error";
+          status.textContent = "مش قادرين نجيب الحجز دلوقتي. جرّبي تاني أو كلمينا على واتساب.";
+        });
+    });
+  }
+
+  /* ================= تفاصيل الشكل ================= */
+
+  function setYear() {
+    var el = document.getElementById("year");
+    if (el) el.textContent = String(new Date().getFullYear());
+  }
+
+  function headerState() {
+    var header = $(".site-header");
+    if (!header) return;
+    var onScroll = function () { header.classList.toggle("is-stuck", window.scrollY > 8); };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+  }
+
+  function hideFabOverForm() {
+    var fab = document.querySelector(".fab");
+    var book = document.getElementById("book");
+    if (!fab || !book || !("IntersectionObserver" in window)) return;
+    new IntersectionObserver(function (entries) {
+      fab.classList.toggle("is-hidden", entries[0].isIntersecting);
+    }, { threshold: 0.25 }).observe(book);
+  }
+
+  function reveal() {
+    var targets = $$(".card, .photo, .info-card, .section-head, .form-shell");
+    if (!("IntersectionObserver" in window) || !targets.length) return;
+
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-in");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.05 });
+
+    targets.forEach(function (t) {
+      t.classList.add("reveal");
+      io.observe(t);
+    });
+  }
+
+  /* ================= تشغيل ================= */
+
+  function init() {
+    wireWhatsApp();
+    wireInstagram();
+    fillConfigFields();
+    wireForm();
+    wireLookup();
+    setYear();
+    headerState();
+    hideFabOverForm();
+    reveal();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
