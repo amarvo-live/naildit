@@ -263,8 +263,17 @@
 
   function buildSlots() {
     if (!timeSelect) return;
-    var s = cfg.slots || { start: 12, end: 21, step: 30 };
-    var start = s.start, end = s.end, step = s.step || 30;
+    var s = cfg.slots || {};
+    if (s.times && s.times.length) {
+      s.times.forEach(function (value) {
+        var opt = document.createElement("option");
+        opt.value = value;
+        opt.textContent = prettyTime(value);
+        timeSelect.appendChild(opt);
+      });
+      return;
+    }
+    var start = s.start || 13, end = s.end || 19, step = s.step || 90;
     for (var mins = start * 60; mins <= end * 60; mins += step) {
       var h = Math.floor(mins / 60), m = mins % 60;
       var value = pad(h) + ":" + pad(m);
