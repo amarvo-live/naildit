@@ -465,6 +465,9 @@
       if (isNaN(picked.getTime()) || picked < today) {
         setError("date", "Pick today or a later day");
         ok = false;
+      } else if (picked.getDay() === 0) {
+        setError("date", "We are closed on Sunday. Please pick another day.");
+        ok = false;
       }
     }
 
@@ -594,68 +597,69 @@
       return;
     }
 
-    // الكود بيتولد هنا وفي الطلب — العميلة تشوفه مهما حصل
+    // الكود بيتولد هنا — والعميلة تشوف التأكيد على طول، والطلب يمشي في الخلفية
     if (!data.code) data.code = newCode();
-    working(true);
     statusEl.className = "form-status";
     statusEl.textContent = "";
+    showDone(data);
+    working(false);
+
+    function failSoft() {
+      var note = document.getElementById("doneNote");
+      if (note) {
+        note.hidden = false;
+        note.textContent = "We could not reach our booking system from your network, so please tap Send on WhatsApp below \u2014 your code and time are already in the message and we will hold the slot for you.";
+      }
+    }
+
+    function realError(msg, alternatives) {
+      doneBox.hidden = true;
+      form.hidden = false;
+      statusEl.className = "form-status is-error";
+      statusEl.textContent = msg;
+      if (alternatives) refreshSlots();
+    }
 
     function handled(out) {
       if (out && out.ok) {
-        if (out.code) data.code = String(out.code).toUpperCase();
-        working(false);
-        showDone(data);
+        if (out.code && out.code !== data.code) {
+          data.code = String(out.code).toUpperCase();
+          var codeVal = document.getElementById("doneCodeValue");
+          if (codeVal) codeVal.textContent = data.code;
+        }
         return true;
       }
       if (out && out.error === "closed_day") {
-        working(false);
-        statusEl.className = "form-status is-error";
-        statusEl.textContent = "The studio is closed that day. Please pick another day.";
+        realError("The studio is closed that day. Please pick another day.");
         return true;
       }
       if (out && out.error === "slot_taken") {
-        working(false);
         var alt = (out.alternatives || []).map(prettyTime).join(" \u00b7 ");
-        statusEl.className = "form-status is-error";
-        statusEl.textContent = alt
-          ? "That time was just taken. Still free: " + alt
-          : "That time was just taken. Please try another day or time.";
-        refreshSlots();
+        realError(alt ? "That time was just taken. Still free: " + alt
+                      : "That time was just taken. Please try another day or time.", true);
         return true;
       }
       return false;
     }
 
-    // محاولة أولى، وبعدها تأكيد من الشيت، وبعدها محاولة تانية — وبعد كده التأكيد للعميلة في كل الأحوال
     postBooking(data)
       .then(function (out) {
         if (handled(out)) return true;
         return checkStatus(data).then(function (found) {
-          if (found) { working(false); showDone(data); return true; }
+          if (found) return true;
           return postBooking(data).then(function (again) {
             if (handled(again)) return true;
-            return checkStatus(data).then(function (f2) {
-              working(false);
-              showDone(data, { unverified: !f2 });
-              return true;
-            });
+            return checkStatus(data).then(function (f2) { if (!f2) failSoft(); return true; });
           });
         });
       })
       .catch(function () {
         return checkStatus(data).then(function (found) {
-          working(false);
-          if (found) { showDone(data); return true; }
+          if (found) return true;
           return postBooking(data).then(function (again) {
             if (handled(again)) return true;
-            return checkStatus(data).then(function (f2) {
-              showDone(data, { unverified: !f2 });
-              return true;
-            });
-          }).catch(function () {
-            showDone(data, { unverified: true });
-            return true;
-          });
+            return checkStatus(data).then(function (f2) { if (!f2) failSoft(); return true; });
+          }).catch(function () { failSoft(); return true; });
         });
       });
   }
