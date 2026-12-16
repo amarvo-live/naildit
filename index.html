@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -318,6 +318,15 @@
             <span class="total-note" id="totalNote" hidden></span>
           </p>
 
+          <div class="deposit-box" id="depositBox">
+            <p class="deposit-head">Deposit to confirm: <b>EGP <span id="depositAmount">150</span></b></p>
+            <ul class="deposit-list">
+              <li><span class="k">InstaPay</span><b id="depositInstapay">01021902208</b></li>
+              <li><span class="k">Vodafone Cash</span><b id="depositVodafone">01021902206</b></li>
+            </ul>
+            <p class="deposit-note">Transfer in the name <b id="depositName">Amr</b> and send us the screenshot on WhatsApp. Your slot is held for now. It's confirmed as soon as the EGP <span id="depositAmount2">150</span> deposit arrives — if it doesn't, we'll release the slot to other clients.</p>
+          </div>
+
           <div class="field-row">
             <div class="field">
               <label for="f-date">Day</label>
@@ -338,7 +347,7 @@
             <span class="submit-label">Confirm booking</span>
           </button>
 
-          <p class="form-hint">Your booking is confirmed when we reply on WhatsApp.</p>
+          <p class="form-hint">Questions about the deposit? Message us on WhatsApp.</p>
           <p class="form-status" role="status" aria-live="polite"></p>
         </form>
 
@@ -347,9 +356,18 @@
             <svg viewBox="0 0 24 24" width="28" height="28"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M20 6 9 17l-5-5"/></svg>
           </div>
           <h3>We have your booking</h3>
-          <p class="done-text">We will confirm on WhatsApp shortly.</p>
+          <p class="done-text">Your time is held for you. Send the deposit to confirm it.</p>
           <p class="done-note" id="doneNote" hidden>If the time or the technician changes, you will see it under “Check my booking” below.</p>
           <ul class="done-list" id="doneList"></ul>
+
+          <div class="deposit-box" id="doneDeposit">
+            <p class="deposit-head">Deposit: <b>EGP <span id="doneDepositAmount">150</span></b> in the name <b id="doneDepositName">Amr</b></p>
+            <ul class="deposit-list">
+              <li><span class="k">InstaPay</span><b id="doneInstapay">01021902208</b></li>
+              <li><span class="k">Vodafone Cash</span><b id="doneVodafone">01021902206</b></li>
+            </ul>
+            <p class="deposit-note">Send us the transfer screenshot on WhatsApp so it is matched to your booking. Your slot is held for now. It's confirmed as soon as the EGP <span id="doneDepositAmount2">150</span> deposit arrives — if it doesn't, we'll release the slot to other clients.</p>
+          </div>
 
           <div class="done-code" id="doneCode" hidden>
             <span class="done-code-label">Your booking code</span>
@@ -422,7 +440,7 @@
   </svg>
 </a>
 
-<script src="config.js?v=4"></script>
-<script src="script.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="script.js?v=5"></script>
 </body>
 </html>
