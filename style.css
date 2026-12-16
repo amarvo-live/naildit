@@ -811,3 +811,20 @@ a { color: inherit; text-decoration: none; }
 
 .total-row .total-note { flex-basis: 100%; font-size: 12.5px; color: var(--rose-deep); }
 .total-row .total-note:empty { display: none; }
+
+/* ===== الديبوزيت ===== */
+.deposit-box {
+  margin: 14px 0 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--rose-line, #EAD5D3);
+  border-radius: 14px;
+  background: #FBF4F3;
+}
+.deposit-head { margin: 0 0 8px; font-size: 14px; color: var(--ink, #3B3230); }
+.deposit-head b { color: var(--rose-deep, #7A3F47); font-size: 16px; }
+.deposit-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.deposit-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; }
+.deposit-list .k { color: var(--muted, #8A7B78); }
+.deposit-list b { font-family: var(--font-head, inherit); letter-spacing: .3px; color: var(--ink, #3B3230); direction: ltr; unicode-bidi: embed; }
+.deposit-note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--muted, #8A7B78); }
+.deposit-note b { color: var(--ink, #3B3230); }
