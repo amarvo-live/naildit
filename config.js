@@ -21,7 +21,7 @@ window.SALON = {
 
   /* ---- الفورم ---- */
   // لينك الـWeb App (شيت Nail'd it — Bookings). لو فاضي، الفورم بيرجع للاحتياطي على واتساب.
-  bookingEndpoint: "https://script.google.com/macros/s/AKfycbwwzrUAI65cbludWFLPlVpj1kmukuVju-H1g9H5mlPCXHp3-lyZdlVYe4A2wAmTKs7W/exec",
+  bookingEndpoint: "https://nailedit-api.ghalia-tv-kids.workers.dev/",
 
   // الخدمات وأسعارها ومدتها. دي نفس أسعار الشيت — عدّل من هنا وبس (الفورم بيتبني منها).
   // price: null يعني الخدمة من غير سعر ثابت (زي «Design» و«Not sure yet»).
