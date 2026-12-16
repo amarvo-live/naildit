@@ -137,6 +137,100 @@
     }
   }
 
+  // الخدمات بتيجي من تاب Services في الشيت (?action=services).
+  // config.js بيفضل احتياطي لو الشيت مش متوصل.
+  function loadServices() {
+    if (!cfg.bookingEndpoint) return;
+    fetch(endpointUrl("action=services"), { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (out) {
+        if (!out || !out.ok || !out.services || !out.services.length) return;
+        cfg.services = out.services.map(function (s) {
+          return {
+            name: s.name,
+            price: (s.price === null || s.price === undefined) ? null : Number(s.price),
+            min: Number(s.min) || 0,
+            online: s.online !== false
+          };
+        });
+        renderPickers();
+        renderServiceCards();
+        updateTotal();
+      })
+      .catch(function () {});
+  }
+
+  function buildCard(s) {
+    var card = document.createElement("article");
+    card.className = "card";
+    var top = document.createElement("div");
+    top.className = "card-top";
+    var h = document.createElement("h4");
+    h.textContent = s.name;
+    top.appendChild(h);
+    var price = document.createElement("p");
+    price.className = "price";
+    var link = document.createElement("a");
+    link.className = "card-link";
+    card.appendChild(top);
+    card.appendChild(price);
+    card.appendChild(link);
+    return card;
+  }
+
+  function renderServiceCards() {
+    var cards = $$("#services article.card");
+    var byName = {};
+    cards.forEach(function (card) {
+      var h = $("h4", card);
+      if (h) byName[h.textContent.trim()] = card;
+    });
+    var groups = $$("#services .cards");
+    var lastGroup = groups.length ? groups[groups.length - 1] : null;
+
+    (cfg.services || []).forEach(function (s) {
+      var card = byName[s.name];
+      if (!card) {
+        card = buildCard(s);
+        if (lastGroup) lastGroup.appendChild(card);
+        byName[s.name] = card;
+      }
+      var priceEl = $(".price", card);
+      if (priceEl) {
+        priceEl.innerHTML = (s.price === null)
+          ? "Extra · priced by design"
+          : "From <strong>EGP " + s.price + "</strong>";
+      }
+      var link = $(".card-link", card);
+      if (!link) return;
+      if (s.online) {
+        link.removeAttribute("data-wa");
+        link.removeAttribute("data-service");
+        link.removeAttribute("target");
+        link.removeAttribute("rel");
+        link.setAttribute("href", "#book");
+        link.setAttribute("data-service-pick", s.name);
+        link.textContent = "Book " + s.name.toLowerCase();
+      } else {
+        link.removeAttribute("data-service-pick");
+        link.setAttribute("data-wa", "");
+        link.setAttribute("data-service", s.name);
+        link.setAttribute("href", waLink(s.name));
+        link.setAttribute("target", "_blank");
+        link.setAttribute("rel", "noopener");
+        link.textContent = "Book on WhatsApp";
+      }
+    });
+
+    cards.forEach(function (card) {
+      var h = $("h4", card);
+      if (!h) return;
+      var name = h.textContent.trim();
+      var found = (cfg.services || []).some(function (s) { return s.name === name; });
+      if (!found && card.parentNode) card.parentNode.removeChild(card);
+    });
+  }
+
   function selectedServices() {
     if (!servicePicker) return [];
     return $$('input[name="services"]:checked', servicePicker).map(function (i) { return i.value; });
@@ -747,6 +841,7 @@
     fillConfigFields();
     wireForm();
     wireLookup();
+    loadServices();
     setYear();
     headerState();
     hideFabOverForm();
