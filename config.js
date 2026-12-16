@@ -20,8 +20,8 @@ window.SALON = {
   phoneNote: "", // سطر صغير تحت زرار واتساب (اختياري)
 
   /* ---- الفورم ---- */
-  // لينك الـWeb App بتاع Apps Script (بعد النشر). لو فاضي، الفورم بيبعت الحجز على واتساب.
-  bookingEndpoint: "",
+  // لينك الـWeb App (شيت Nail'd it — Bookings). لو فاضي، الفورم بيرجع للاحتياطي على واتساب.
+  bookingEndpoint: "https://script.google.com/macros/s/AKfycbwwzrUAI65cbludWFLPlVpj1kmukuVju-H1g9H5mlPCXHp3-lyZdlVYe4A2wAmTKs7W/exec",
 
   // الخدمات وأسعارها ومدتها. دي نفس أسعار الشيت — عدّل من هنا وبس (الفورم بيتبني منها).
   // price: null يعني الخدمة من غير سعر ثابت (زي «مش عارفة لسه»).
