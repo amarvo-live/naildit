@@ -15,7 +15,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=5">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#B76E79">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Nail'd it">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 
@@ -440,7 +445,14 @@
   </svg>
 </a>
 
-<script src="config.js?v=5"></script>
-<script src="script.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="script.js?v=6"></script>
+<script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("sw.js").catch(function () {});
+      });
+    }
+  </script>
 </body>
 </html>
