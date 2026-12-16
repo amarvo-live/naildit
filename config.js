@@ -51,6 +51,10 @@ window.SALON = {
   // طرق الدفع اللي تظهر في الفورم
   payments: ["Cash", "InstaPay", "Visa"],
 
+  // الديبوزيت: بيتغير من تاب Settings في الشيت (Deposit (EGP) / InstaPay /
+  // Vodafone Cash / Transfer name). دي القيم الاحتياطية لو الشيت مش متوصل.
+  deposit: { amount: 150, instapay: "01021902208", vodafone: "01021902206", name: "Amr" },
+
   // المواعيد الثابتة في اليوم (5 مواعيد × 3 بنات). نفسها اللي في
   // apps-script/Code.gs (SLOT_TIMES) — واللي بيحدد الفاضي هو الشيت.
   slots: { times: ["13:00", "14:30", "16:00", "17:30", "19:00"] },
