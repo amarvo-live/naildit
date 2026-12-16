@@ -569,7 +569,7 @@
     if (note) {
       if (opts.unverified) {
         note.hidden = false;
-        note.textContent = "We could not reach our booking system from your network, so please tap Send on WhatsApp below \u2014 your code and time are already in the message and we will hold the slot for you.";
+        note.textContent = "Your booking is not saved in our system yet \u2014 WhatsApp just opened with your code, time and services. Send it and we will add the booking and hold the slot for you.";
       } else if (cfg.bookingEndpoint) {
         note.hidden = false;
       }
@@ -601,6 +601,13 @@
     if (!data.code) data.code = newCode();
     statusEl.className = "form-status";
     statusEl.textContent = "";
+
+    // واتساب يفتح على طول برسالة فيها الكود والموعد — حتى لو النت قطع أو السيرفر ماردش
+    try {
+      window.open("https://wa.me/" + digitsOnly(cfg.whatsapp)
+        + "?text=" + encodeURIComponent(bookingMessage(data)), "_blank", "noopener");
+    } catch (openErr) {}
+
     showDone(data);
     working(false);
 
