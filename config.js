@@ -16,7 +16,7 @@ window.SALON = {
 
   /* ---- خانات مستنية القيمة من عمرو ---- */
   address: "Maadi, Cairo",   // العنوان
-  hours: "Closed Sunday",     // المواعيد
+  hours: "Slots at 1:00, 2:30, 4:00, 5:30 and 7:00 PM · Closed Sunday",   // المواعيد
   phoneNote: "", // سطر صغير تحت زرار واتساب (اختياري)
 
   /* ---- الفورم ---- */
@@ -37,18 +37,23 @@ window.SALON = {
     { name: "Design", price: null, min: 30 },
     { name: "Pedicure", price: 150, min: 45 },
     { name: "Gel feet", price: 150, min: 60 },
-    { name: "Lashes", price: 200, min: 60 },
     { name: "Treatment", price: 450, min: 60 },
-    { name: "Skin care", price: 250, min: 45 },
     { name: "Removal", price: 100, min: 30 },
     { name: "Not sure yet", price: null, min: 90 }
+  ],
+
+  // خدمات بتتحجز على واتساب بس (مش على الشبكة)
+  whatsappOnly: [
+    { name: "Lashes", price: 200 },
+    { name: "Skin care", price: 250 }
   ],
 
   // طرق الدفع اللي تظهر في الفورم
   payments: ["Cash", "InstaPay", "Visa"],
 
-  // مواعيد الحجز المعروضة في الفورم (ساعة البداية والنهاية بنظام 24 ساعة)
-  slots: { start: 12, end: 21, step: 30 },
+  // المواعيد الثابتة في اليوم (5 مواعيد × 3 بنات). نفسها اللي في
+  // apps-script/Code.gs (SLOT_TIMES) — واللي بيحدد الفاضي هو الشيت.
+  slots: { times: ["13:00", "14:30", "16:00", "17:30", "19:00"] },
 
   // أسماء البنات زي ما بتتكتب في الشيت → الاسم اللي يظهر للعميلة
   staffNames: {
