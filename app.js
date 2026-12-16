@@ -496,6 +496,26 @@
     }).then(function (res) { return res.json(); });
   }
 
+  // الإرسال بـGET على Web App مع mode:'no-cors' — بيتنفّذ على السيرفر حتى لو المتصفح
+  // مش قادر يقرأ الرد، وبيتخطى الـCORS نهائيًا.
+  function bookViaGet(data) {
+    var q = endpointUrl("action=book"
+      + "&code=" + encodeURIComponent(data.code || "")
+      + "&name=" + encodeURIComponent(data.name || "")
+      + "&phone=" + encodeURIComponent(data.phone || "")
+      + "&services=" + encodeURIComponent((data.services || []).join(","))
+      + "&total=" + encodeURIComponent(data.total || 0)
+      + "&payment=" + encodeURIComponent(data.payment || "")
+      + "&day=" + encodeURIComponent(data.date || "")
+      + "&time=" + encodeURIComponent(data.time || "")
+      + "&hp=");
+    return fetch(q, { mode: "no-cors", cache: "no-store" })
+      .then(function () { return true; })
+      .catch(function () { return false; });
+  }
+
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
   function checkStatus(data) {
     return fetch(endpointUrl("action=status&code=" + encodeURIComponent(data.code)
       + "&phone=" + encodeURIComponent(data.phone)), { cache: "no-store" })
@@ -560,6 +580,8 @@
 
     var codeBox = document.getElementById("doneCode");
     var codeVal = document.getElementById("doneCodeValue");
+    var codeLbl = codeBox ? codeBox.querySelector(".done-code-label") : null;
+    if (codeLbl) codeLbl.textContent = opts.unverified ? "Your reference (send it on WhatsApp)" : "Your booking code";
     if (codeBox && codeVal && data.code) {
       codeVal.textContent = data.code;
       codeBox.hidden = false;
@@ -649,26 +671,32 @@
       return false;
     }
 
-    postBooking(data)
-      .then(function (out) {
-        if (handled(out)) return true;
-        return checkStatus(data).then(function (found) {
-          if (found) return true;
-          return postBooking(data).then(function (again) {
-            if (handled(again)) return true;
-            return checkStatus(data).then(function (f2) { if (!f2) failSoft(); return true; });
-          });
-        });
-      })
-      .catch(function () {
-        return checkStatus(data).then(function (found) {
-          if (found) return true;
-          return postBooking(data).then(function (again) {
-            if (handled(again)) return true;
-            return checkStatus(data).then(function (f2) { if (!f2) failSoft(); return true; });
-          }).catch(function () { failSoft(); return true; });
-        });
+    function setNote(txt) {
+      var note = document.getElementById("doneNote");
+      if (note) { note.hidden = false; note.textContent = txt; }
+      var cb = document.getElementById("doneCode");
+      var lbl = cb ? cb.querySelector(".done-code-label") : null;
+      if (lbl) lbl.textContent = "Your reference (send it on WhatsApp)";
+    }
+    function clearNote() {
+      var note = document.getElementById("doneNote");
+      if (note) { note.hidden = true; note.textContent = ""; }
+    }
+
+    function verify(attempt) {
+      return wait(2000).then(function () { return checkStatus(data); }).then(function (found) {
+        if (found) { clearNote(); return true; }
+        if (attempt >= 2) {
+          setNote("We could not confirm your booking in our system from this network. WhatsApp just opened with your code, time and services \u2014 send it and we will add the booking and hold the slot for you.");
+          return false;
+        }
+        return bookViaGet(data).then(function () { return verify(attempt + 1); });
       });
+    }
+
+    bookViaGet(data).then(function () { return verify(1); }).catch(function () {
+      setNote("We could not confirm your booking in our system from this network. WhatsApp just opened with your code, time and services \u2014 send it and we will add the booking and hold the slot for you.");
+    });
   }
 
   function wireForm() {
