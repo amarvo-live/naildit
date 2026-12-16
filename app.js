@@ -535,13 +535,6 @@
     wait(2000).then(function () { return checkStatus(d); }).then(function (found) { if (found) clearPending(); });
   }
 
-  function openWa(url, preWin) {
-    if (preWin && !preWin.closed) {
-      try { preWin.location.href = url; return; } catch (e) {}
-    }
-    try { window.open(url, "_blank", "noopener"); } catch (e2) {}
-  }
-
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
   function checkStatus(data) {
@@ -641,26 +634,16 @@
     // مفيش endpoint متظبط: الحجز يروح على واتساب
     if (!cfg.bookingEndpoint) {
       if (!data.code) data.code = newCode();
-      window.open("https://wa.me/" + digitsOnly(cfg.whatsapp)
-        + "?text=" + encodeURIComponent(bookingMessage(data)), "_blank", "noopener");
       showDone(data);
       return;
     }
 
     if (!data.code) data.code = newCode();
 
-    // نافذة واتساب بتتفتح فاضية من دلوقتي (المتصفح بيسمح بيها لأنها جوه الضغطة)،
-    // ومش بنحوّلها غير بعد ما الإرسال يخلص — عشان مفيش طلب بيتلغي.
-    var preWin = null;
-    try { preWin = window.open("", "_blank"); } catch (e) {}
-
     statusEl.className = "form-status";
     statusEl.textContent = "";
     if (label) label.textContent = "Saving your booking\u2026";
     button.disabled = true;
-
-    var waUrl = "https://wa.me/" + digitsOnly(cfg.whatsapp)
-      + "?text=" + encodeURIComponent(bookingMessage(data));
 
     savePending(data);
     bookBeacon(data);
@@ -668,7 +651,6 @@
     function finish(verified) {
       if (verified) clearPending();
       showDone(data, verified ? {} : { unverified: true });
-      openWa(waUrl, preWin);
       working(false);
     }
 
