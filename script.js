@@ -87,7 +87,7 @@
   /* ================= الفورم ================= */
 
   var form, doneBox, statusEl, timeSelect, dateInput, nameInput, phoneInput,
-      servicePicker, paymentPicker, totalRow, totalValue, totalDuration;
+      servicePicker, paymentPicker, totalRow, totalValue, totalDuration, totalNote;
 
   var UNSURE = "Not sure yet";
 
@@ -182,7 +182,18 @@
 
     totalValue.textContent = String(t.sum);
     var mins = servicesMinutes(names);
-    if (totalDuration) totalDuration.textContent = mins ? "About " + prettyDuration(mins) : "";
+    var hasDesign = names.indexOf("Design") !== -1;
+    if (totalDuration) {
+      totalDuration.textContent = mins
+        ? "About " + prettyDuration(mins) + (hasDesign ? " + design time" : "")
+        : "";
+    }
+    if (totalNote) {
+      totalNote.textContent = hasDesign
+        ? "Design is an extra: the price and the final time depend on the design."
+        : "";
+      totalNote.hidden = !hasDesign;
+    }
     totalRow.hidden = false;
   }
 
@@ -338,7 +349,8 @@
       "Mobile: " + data.phone,
       "Services: " + data.services.join(" + ")
     ];
-    if (data.total) lines.push("Total from: EGP " + data.total);
+    if (data.services.indexOf("Design") !== -1) lines.push("Design: extra, priced by design");
+    if (data.total) lines.push("Total from: EGP " + data.total + " (without design)");
     if (data.payment) lines.push("Payment: " + data.payment);
     lines.push("Day: " + prettyDate(data.date));
     lines.push("Time: " + prettyTime(data.time));
@@ -463,6 +475,7 @@
     totalRow = $("#totalRow");
     totalValue = $("#totalValue");
     totalDuration = $("#totalDuration");
+    totalNote = $("#totalNote");
 
     renderPickers();
     refreshSlots();

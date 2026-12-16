@@ -24,7 +24,9 @@ window.SALON = {
   bookingEndpoint: "https://script.google.com/macros/s/AKfycbwwzrUAI65cbludWFLPlVpj1kmukuVju-H1g9H5mlPCXHp3-lyZdlVYe4A2wAmTKs7W/exec",
 
   // الخدمات وأسعارها ومدتها. دي نفس أسعار الشيت — عدّل من هنا وبس (الفورم بيتبني منها).
-  // price: null يعني الخدمة من غير سعر ثابت (زي «مش عارفة لسه»).
+  // price: null يعني الخدمة من غير سعر ثابت (زي «Design» و«Not sure yet»).
+  // Design: إضافة من غير سعر ثابت — السعر والمدة النهائية بيتحددوا حسب التصميم.
+  // min: مدة زيادة مبدئية للديزاين، عمرو يقدر يظبطها من الشيت.
   // min: مدة الخدمة بالدقايق. المدة اللي الموقع بيحسب بيها المواعيد بتيجي من الشيت
   // (DURATIONS في apps-script/Code.gs) — خلّي الرقمين متساويين.
   services: [
@@ -32,7 +34,7 @@ window.SALON = {
     { name: "Refill", price: 450, min: 90 },
     { name: "Hard gel", price: 500, min: 120 },
     { name: "Gel polish", price: 350, min: 90 },
-    { name: "Design", price: 100, min: 30 },
+    { name: "Design", price: null, min: 30 },
     { name: "Pedicure", price: 150, min: 45 },
     { name: "Gel feet", price: 150, min: 60 },
     { name: "Lashes", price: 200, min: 60 },
