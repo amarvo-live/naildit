@@ -445,12 +445,18 @@
   </svg>
 </a>
 
-<script src="config.js?v=10"></script>
-<script src="app.js?v=3"></script>
+<script src="config.js?v=11"></script>
+<script src="app.js?v=8"></script>
 <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () {
-        navigator.serviceWorker.register("sw.js").catch(function () {});
+        navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
+          try { reg.update(); } catch (e) {}
+        }).catch(function () {});
+        // أي تسجيل قديم: نطلب تحديثه فورًا عشان النسخة الجديدة تاخد مكانها
+        navigator.serviceWorker.getRegistrations().then(function (rs) {
+          rs.forEach(function (r) { try { r.update(); } catch (e) {} });
+        }).catch(function () {});
       });
     }
   </script>
