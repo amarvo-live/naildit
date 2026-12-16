@@ -21,6 +21,7 @@
 <h1>Nail'd it — health check</h1>
 <ul id="rows"></ul>
 <button onclick="run()">Run again</button>
+<script src="config.js?v=11"></script>
 <script>
 function row(label, value, state) {
   var li = document.createElement("li");
@@ -44,7 +45,7 @@ async function probe(url, label) {
 async function run() {
   document.getElementById("rows").innerHTML = "";
   row("Page", esc(location.href), "");
-  row("App script", esc((window.SALON || {}).appVersion || "n/a") + " · endpoint: <code>" + esc((window.SALON || {}).bookingEndpoint || "none") + "</code>", "");
+  row("Booking API (worker)", "<code>" + esc((window.SALON || {}).bookingEndpoint || "none") + "</code>", "");
   var regs = [];
   try { regs = await navigator.serviceWorker.getRegistrations(); } catch (e) {}
   if (!regs.length) row("Service worker", '<span class="wait">not registered</span>', "");
