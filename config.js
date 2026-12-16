@@ -8,15 +8,15 @@ window.SALON = {
   /* ---- واتساب ---- */
   // أرقام بس، بكود البلد ومن غير + أو مسافات (201021902208 = 01021902208 — رقم حجز الصالون)
   whatsapp: "201021902208",
-  waMessage: "أهلاً، عايزة أحجز ميعاد في Nail'd it",
-  waMessageService: "أهلاً، عايزة أحجز {service} في Nail'd it",
+  waMessage: "Hi, I'd like to book an appointment at Nail'd it",
+  waMessageService: "Hi, I'd like to book {service} at Nail'd it",
 
   /* ---- انستجرام ---- */
   instagram: "https://www.instagram.com/nailedit.lounge",
 
   /* ---- خانات مستنية القيمة من عمرو ---- */
-  address: "المعادي، القاهرة",   // العنوان
-  hours: "الحد إجازة",     // المواعيد
+  address: "Maadi, Cairo",   // العنوان
+  hours: "Closed Sunday",     // المواعيد
   phoneNote: "", // سطر صغير تحت زرار واتساب (اختياري)
 
   /* ---- الفورم ---- */
@@ -28,36 +28,38 @@ window.SALON = {
   // min: مدة الخدمة بالدقايق. المدة اللي الموقع بيحسب بيها المواعيد بتيجي من الشيت
   // (DURATIONS في apps-script/Code.gs) — خلّي الرقمين متساويين.
   services: [
-    { name: "فيك", price: 350, min: 60 },
-    { name: "ريفيل", price: 450, min: 90 },
-    { name: "هارد جل", price: 500, min: 120 },
-    { name: "جل", price: 350, min: 90 },
-    { name: "ديزاين", price: 100, min: 30 },
-    { name: "بديكير", price: 150, min: 45 },
-    { name: "جل رجل", price: 150, min: 60 },
-    { name: "رموش", price: 200, min: 60 },
-    { name: "تريتمنت", price: 450, min: 60 },
-    { name: "سكين كير", price: 250, min: 45 },
-    { name: "ريموف", price: 100, min: 30 },
-    { name: "مش عارفة لسه", price: null, min: 90 }
+    { name: "Fake nails", price: 350, min: 60 },
+    { name: "Refill", price: 450, min: 90 },
+    { name: "Hard gel", price: 500, min: 120 },
+    { name: "Gel polish", price: 350, min: 90 },
+    { name: "Design", price: 100, min: 30 },
+    { name: "Pedicure", price: 150, min: 45 },
+    { name: "Gel feet", price: 150, min: 60 },
+    { name: "Lashes", price: 200, min: 60 },
+    { name: "Treatment", price: 450, min: 60 },
+    { name: "Skin care", price: 250, min: 45 },
+    { name: "Removal", price: 100, min: 30 },
+    { name: "Not sure yet", price: null, min: 90 }
   ],
 
   // طرق الدفع اللي تظهر في الفورم
-  payments: ["كاش", "إنستاباي", "فيزا"],
+  payments: ["Cash", "InstaPay", "Visa"],
 
   // مواعيد الحجز المعروضة في الفورم (ساعة البداية والنهاية بنظام 24 ساعة)
   slots: { start: 12, end: 21, step: 30 },
 
   // أسماء البنات زي ما بتتكتب في الشيت → الاسم اللي يظهر للعميلة
   staffNames: {
-    "do7a": "ضحى",
-    "doha": "ضحى",
-    "omnia": "أمنية",
-    "amnia": "أمنية",
-    "gana": "جنى",
-    "jana": "جنى",
-    "rashel": "راشيل",
-    "rachel": "راشيل",
-    "fatma": "فاطمة"
+    "do7a": "Doha",
+    "doha": "Doha",
+    "omnia": "Omnia",
+    "amnia": "Omnia",
+    "gana": "Gana",
+    "jana": "Gana",
+    "rashel": "Rachel",
+    "rachel": "Rachel",
+    "fatma": "Fatma",
+    "hana": "Hana",
+    "gehad": "Gehad"
   }
 };
