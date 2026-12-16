@@ -97,6 +97,7 @@
     if (servicePicker) {
       servicePicker.innerHTML = "";
       (cfg.services || []).forEach(function (s) {
+        if (s.online === false) return;   // خدمات واتساب بس مش بتظهر في الفورم
         var label = document.createElement("label");
         label.className = "chip";
         var input = document.createElement("input");
@@ -197,9 +198,11 @@
       }
       var priceEl = $(".price", card);
       if (priceEl) {
-        priceEl.innerHTML = (s.price === null)
-          ? "Extra · priced by design"
-          : "From <strong>EGP " + s.price + "</strong>";
+        if (s.price === null) {
+          priceEl.textContent = (s.name === "Design") ? "Extra · priced by design" : "Price confirmed on WhatsApp";
+        } else {
+          priceEl.innerHTML = "From <strong>EGP " + s.price + "</strong>";
+        }
       }
       var link = $(".card-link", card);
       if (!link) return;
