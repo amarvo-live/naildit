@@ -943,18 +943,19 @@
   /* ================= تشغيل ================= */
 
   function init() {
-    wireWhatsApp();
-    wireInstagram();
-    fillConfigFields();
-    applyDeposit();
-  flushPending();
-  wireForm();
-    wireLookup();
-    loadServices();
-    setYear();
-    headerState();
-    hideFabOverForm();
-    reveal();
+    function safeInit(fn) { try { fn(); } catch (e) {} }
+    safeInit(wireWhatsApp);
+    safeInit(wireInstagram);
+    safeInit(fillConfigFields);
+    safeInit(applyDeposit);
+    safeInit(flushPending);
+    safeInit(wireForm);
+    safeInit(wireLookup);
+    safeInit(loadServices);
+    safeInit(setYear);
+    safeInit(headerState);
+    safeInit(hideFabOverForm);
+    safeInit(reveal);
   }
 
   if (document.readyState === "loading") {
