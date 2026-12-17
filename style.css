@@ -847,3 +847,10 @@ a { color: inherit; text-decoration: none; }
   font-size: 14px;
   line-height: 1.5;
 }
+
+
+/* ===== Deposit is optional ===== */
+.deposit-choice { margin: 0 0 14px; }
+.deposit-check { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; cursor: pointer; }
+.deposit-check input { margin-top: 3px; width: 18px; height: 18px; accent-color: #a5505f; }
+.deposit-hint { margin: 6px 0 0 28px; font-size: 12.5px; color: var(--muted, #7a6a6d); }
