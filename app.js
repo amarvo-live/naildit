@@ -6,8 +6,8 @@
 
   var cfg = window.SALON || {};
 
-  var MONTHS = ["January", "February", "March", "April", "May", "June",
-                "July", "August", "September", "October", "November", "December"];
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
   /* ================= أدوات صغيرة ================= */
@@ -40,11 +40,11 @@
     return h12 + ":" + m + " " + suffix;
   }
 
-  // "2026-12-16" → "الثلاثاء 16 ديسمبر 2026"
+  // "2026-12-16" → "16 Dec 2026"
   function prettyDate(iso) {
     var p = String(iso).split("-");
     var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
-    return DAYS[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear();
+    return d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear();
   }
 
   /* ================= واتساب ================= */
