@@ -89,6 +89,10 @@
   var form, doneBox, statusEl, timeSelect, dateInput, nameInput, phoneInput,
       servicePicker, paymentPicker, totalRow, totalValue, totalDuration, totalNote;
 
+  // آخر حجز اتعمل في الصفحة دي — عشان نعلّم الميعاد في الجدول ونرجّع الفورم جاهز
+  var lastBooked = null;
+  var backTimer = null;
+
   var UNSURE = "Not sure yet";
 
   /* ================= الخدمات وطريقة الدفع ================= */
@@ -147,16 +151,23 @@
       .then(function (out) {
         if (!out || !out.ok || !out.services || !out.services.length) return;
         if (out.deposit) cfg.deposit = out.deposit;
-        cfg.services = out.services.map(function (s) {
-          return {
-            name: s.name,
-            price: (s.price === null || s.price === undefined) ? null : Number(s.price),
-            min: Number(s.min) || 0,
-            online: s.online !== false
-          };
+        var local = {};
+        (cfg.services || []).forEach(function (s) { local[s.name] = s; });
+        cfg.services = (cfg.services || []).slice();
+        out.services.forEach(function (s) {
+          var price = (s.price === null || s.price === undefined) ? null : Number(s.price);
+          var min = Number(s.min) || 0;
+          var online = s.online !== false;
+          if (local[s.name]) {
+            local[s.name].price = price;
+            local[s.name].min = min || local[s.name].min;
+            local[s.name].online = online;
+          } else {
+            cfg.services.push({ name: s.name, price: price, min: min, online: online, group: "Care" });
+          }
         });
         renderPickers();
-        renderServiceCards();
+        renderServiceGroups();
         updateTotal();
         applyDeposit();
       })
@@ -173,66 +184,72 @@
     top.appendChild(h);
     var price = document.createElement("p");
     price.className = "price";
-    var link = document.createElement("a");
-    link.className = "card-link";
     card.appendChild(top);
     card.appendChild(price);
+    if (s.includes) {
+      var inc = document.createElement("p");
+      inc.className = "card-line card-includes";
+      inc.textContent = s.includes;
+      card.appendChild(inc);
+    }
+    if (s.extra) {
+      var ex = document.createElement("p");
+      ex.className = "card-line card-extra";
+      ex.textContent = s.extra;
+      card.appendChild(ex);
+    }
+    var link = document.createElement("a");
+    link.className = "card-link";
     card.appendChild(link);
     return card;
   }
 
-  function renderServiceCards() {
-    var cards = $$("#services article.card");
-    var byName = {};
-    cards.forEach(function (card) {
-      var h = $("h4", card);
-      if (h) byName[h.textContent.trim()] = card;
-    });
-    var groups = $$("#services .cards");
-    var lastGroup = groups.length ? groups[groups.length - 1] : null;
+  function priceText(s) {
+    if (s.price != null) return "From <strong>EGP " + s.price + "</strong>";
+    if (s.from != null) return "Priced by design \u00b7 from <strong>EGP " + s.from + "</strong>";
+    return "Price confirmed at the studio";
+  }
 
+  function renderServiceGroups() {
+    var host = document.getElementById("servicesGroups");
+    if (!host) return;
+    host.innerHTML = "";
+    var order = [];
+    var groups = {};
     (cfg.services || []).forEach(function (s) {
-      var card = byName[s.name];
-      if (!card) {
-        card = buildCard(s);
-        if (lastGroup) lastGroup.appendChild(card);
-        byName[s.name] = card;
-      }
-      var priceEl = $(".price", card);
-      if (priceEl) {
-        if (s.price === null) {
-          priceEl.textContent = (s.name === "Design") ? "Extra · priced by design" : "Price confirmed on WhatsApp";
-        } else {
-          priceEl.innerHTML = "From <strong>EGP " + s.price + "</strong>";
-        }
-      }
-      var link = $(".card-link", card);
-      if (!link) return;
-      if (s.online) {
-        link.removeAttribute("data-wa");
-        link.removeAttribute("data-service");
-        link.removeAttribute("target");
-        link.removeAttribute("rel");
-        link.setAttribute("href", "#book");
-        link.setAttribute("data-service-pick", s.name);
-        link.textContent = "Book " + s.name.toLowerCase();
-      } else {
-        link.removeAttribute("data-service-pick");
-        link.setAttribute("data-wa", "");
-        link.setAttribute("data-service", s.name);
-        link.setAttribute("href", waLink(s.name));
-        link.setAttribute("target", "_blank");
-        link.setAttribute("rel", "noopener");
-        link.textContent = "Book on WhatsApp";
-      }
+      var g = s.group || "Services";
+      if (!groups[g]) { groups[g] = []; order.push(g); }
+      groups[g].push(s);
     });
-
-    cards.forEach(function (card) {
-      var h = $("h4", card);
-      if (!h) return;
-      var name = h.textContent.trim();
-      var found = (cfg.services || []).some(function (s) { return s.name === name; });
-      if (!found && card.parentNode) card.parentNode.removeChild(card);
+    order.forEach(function (g) {
+      var wrap = document.createElement("div");
+      wrap.className = "group";
+      var title = document.createElement("h3");
+      title.className = "group-title";
+      title.textContent = g;
+      wrap.appendChild(title);
+      var cards = document.createElement("div");
+      cards.className = "cards";
+      groups[g].forEach(function (s) {
+        var card = buildCard(s);
+        $(".price", card).innerHTML = priceText(s);
+        var link = $(".card-link", card);
+        if (s.online === false) {
+          link.setAttribute("data-wa", "");
+          link.setAttribute("data-service", s.name);
+          link.setAttribute("href", waLink(s.name));
+          link.setAttribute("target", "_blank");
+          link.setAttribute("rel", "noopener");
+          link.textContent = "Book on WhatsApp";
+        } else {
+          link.setAttribute("href", "#book");
+          link.setAttribute("data-service-pick", s.name);
+          link.textContent = "Book " + s.name.toLowerCase();
+        }
+        cards.appendChild(card);
+      });
+      wrap.appendChild(cards);
+      host.appendChild(wrap);
     });
   }
 
@@ -314,10 +331,11 @@
         : "";
     }
     if (totalNote) {
-      totalNote.textContent = hasDesign
-        ? "Design is an extra: the price and the final time depend on the design."
-        : "";
-      totalNote.hidden = !hasDesign;
+      var parts = [];
+      if (hasDesign) parts.push("Design is priced by the design.");
+      parts.push("Starting price \u2014 the final price is confirmed at the studio.");
+      totalNote.textContent = parts.join(" ");
+      totalNote.hidden = false;
     }
     totalRow.hidden = false;
   }
@@ -359,8 +377,9 @@
     reset("Looking for times…", true);
 
     fetch(endpointUrl("action=slots&date=" + encodeURIComponent(date)
-                      + "&services=" + encodeURIComponent(services.join(","))),
-          { method: "GET", redirect: "follow" })
+                      + "&services=" + encodeURIComponent(services.join(","))
+                      + "&_=" + Date.now()),
+          { method: "GET", redirect: "follow", cache: "no-store" })
       .then(function (res) { return res.json(); })
       .then(function (out) {
         if (!out || !out.ok) throw new Error("slots");
@@ -374,6 +393,10 @@
           var o = document.createElement("option");
           o.value = t;
           o.textContent = prettyTime(t);
+          if (lastBooked && lastBooked.date === date && lastBooked.time === t) {
+            o.textContent = prettyTime(t) + " \u2014 booked";
+            o.disabled = true;
+          }
           timeSelect.appendChild(o);
         });
         if (prev && slots.indexOf(prev) !== -1) timeSelect.value = prev;
@@ -682,8 +705,15 @@
 
     function finish(verified) {
       if (verified) clearPending();
+      lastBooked = { date: data.date, time: data.time, code: data.code || "" };
       showDone(data, verified ? {} : { unverified: true });
       working(false);
+      // الجدول يتقرا من الشيت من جديد على طول، من غير كاش
+      refreshSlots();
+      if (verified) {
+        if (backTimer) clearTimeout(backTimer);
+        backTimer = setTimeout(returnToForm, 7000);
+      }
     }
 
     wait(1800)
@@ -700,6 +730,31 @@
         bookBeacon(data);
         wait(2000).then(function () { return checkStatus(data); }).then(function (f3) { finish(!!f3); });
       });
+  }
+
+  // بعد الحجز: الفورم يرجع جاهز لحجز جديد، والجدول محدّث والميعاد اللي اتحجز معلّم
+  function returnToForm() {
+    if (!form || !doneBox) return;
+    if (backTimer) { clearTimeout(backTimer); backTimer = null; }
+    doneBox.hidden = true;
+    form.hidden = false;
+    form.reset();
+    clearErrors();
+    renderPickers();
+    if (lastBooked) {
+      if (dateInput) dateInput.value = lastBooked.date;
+      var banner = document.getElementById("formBanner");
+      if (banner) {
+        banner.textContent = "Booking confirmed"
+          + (lastBooked.code ? " \u00b7 code " + lastBooked.code : "")
+          + " \u00b7 " + prettyDate(lastBooked.date) + " at " + prettyTime(lastBooked.time)
+          + ". That time is marked as booked below \u2014 pick your next booking.";
+        banner.hidden = false;
+      }
+    }
+    updateTotal();
+    refreshSlots();
+    form.scrollIntoView({ block: "center", behavior: "smooth" });
   }
 
   function wireForm() {
@@ -727,6 +782,8 @@
       ev.preventDefault();
       clearErrors();
 
+      var bannerEl = document.getElementById("formBanner");
+      if (bannerEl) bannerEl.hidden = true;
       var services = selectedServices();
       var data = {
         name: (nameInput.value || "").trim().replace(/\s+/g, " "),
@@ -785,15 +842,7 @@
 
     var again = $("#doneAgain");
     if (again) {
-      again.addEventListener("click", function () {
-        doneBox.hidden = true;
-        form.hidden = false;
-        form.reset();
-        clearErrors();
-        updateTotal();
-        refreshSlots();
-        form.scrollIntoView({ block: "center", behavior: "smooth" });
-      });
+      again.addEventListener("click", returnToForm);
     }
   }
 
@@ -979,6 +1028,7 @@
     safeInit(wireWhatsApp);
     safeInit(wireInstagram);
     safeInit(fillConfigFields);
+    safeInit(renderServiceGroups);
     safeInit(applyDeposit);
     safeInit(flushPending);
     safeInit(wireForm);
