@@ -621,7 +621,7 @@
     if (data.payment) lines.push("Payment: " + data.payment);
     var dep = depositData();
     if (!data.deposit || Number(data.deposit) <= 0) {
-      lines.push("Deposit: none - paying at the studio");
+      lines.push("Deposit: none");
       return lines;
     }
     lines.push("Deposit: EGP " + Number(data.deposit) + " - InstaPay " + dep.instapay
@@ -654,7 +654,7 @@
       rows.push(["Deposit", "EGP " + Number(data.deposit) + " (" + dep.name + ")"]);
       rows.push(["Status", "Pending deposit"]);
     } else {
-      rows.push(["Status", "Confirmed \u00b7 no deposit"]);
+      rows.push(["Status", "Confirmed"]);
     }
 
     rows.forEach(function (row) {
