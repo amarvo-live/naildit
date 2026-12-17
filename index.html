@@ -79,124 +79,12 @@
         <h2>What we do</h2>
       </header>
 
-      <div class="group">
-        <h3 class="group-title">Nails</h3>
-        <div class="cards">
+      <div id="servicesGroups"></div>
 
-          <article class="card">
-            <div class="card-top">
-              <h4>Fake nails</h4>
-            </div>
-            <p class="price">From <strong>EGP 350</strong></p>
-            <a class="card-link" href="#book" data-service-pick="Fake nails">Book fake nails</a>
-          </article>
-
-          <article class="card">
-            <div class="card-top">
-              <h4>Refill</h4>
-            </div>
-            <p class="price">From <strong>EGP 450</strong></p>
-            <a class="card-link" href="#book" data-service-pick="Refill">Book a refill</a>
-          </article>
-
-          <article class="card">
-            <div class="card-top">
-              <h4>Hard gel</h4>
-            </div>
-            <p class="price">From <strong>EGP 500</strong></p>
-            <a class="card-link" href="#book" data-service-pick="Hard gel">Book hard gel</a>
-          </article>
-
-          <article class="card">
-            <div class="card-top">
-              <h4>Gel polish</h4>
-            </div>
-            <p class="price">From <strong>EGP 350</strong></p>
-            <a class="card-link" href="#book" data-service-pick="Gel polish">Book gel polish</a>
-          </article>
-
-          <article class="card">
-            <div class="card-top">
-              <h4>Design</h4>
-            </div>
-            <p class="price">Extra · priced by design</p>
-            <a class="card-link" href="#book" data-service-pick="Design">Add a design</a>
-          </article>
-
-        </div>
-      </div>
-
-      <div class="group">
-        <h3 class="group-title">Feet</h3>
-        <div class="cards">
-
-          <article class="card">
-            <div class="card-top">
-              <h4>Pedicure</h4>
-            </div>
-            <p class="price">From <strong>EGP 150</strong></p>
-            <a class="card-link" href="#book" data-service-pick="Pedicure">Book a pedicure</a>
-          </article>
-
-          <article class="card">
-            <div class="card-top">
-              <h4>Gel feet</h4>
-            </div>
-            <p class="price">From <strong>EGP 150</strong></p>
-            <a class="card-link" href="#book" data-service-pick="Gel feet">Book gel feet</a>
-          </article>
-
-        </div>
-      </div>
-
-      <div class="group">
-        <h3 class="group-title">Lashes</h3>
-        <div class="cards">
-
-          <article class="card">
-            <div class="card-top">
-              <h4>Lashes</h4>
-            </div>
-            <p class="price">From <strong>EGP 200</strong></p>
-            <a class="card-link" href="#" data-wa data-service="Lashes">Book on WhatsApp</a>
-          </article>
-
-        </div>
-      </div>
-
-      <div class="group">
-        <h3 class="group-title">Care and extras</h3>
-        <div class="cards">
-
-          <article class="card">
-            <div class="card-top">
-              <h4>Treatment</h4>
-            </div>
-            <p class="price">From <strong>EGP 450</strong></p>
-            <a class="card-link" href="#book" data-service-pick="Treatment">Book a treatment</a>
-          </article>
-
-          <article class="card">
-            <div class="card-top">
-              <h4>Skin care</h4>
-            </div>
-            <p class="price">From <strong>EGP 250</strong></p>
-            <a class="card-link" href="#" data-wa data-service="Skin care">Book on WhatsApp</a>
-          </article>
-
-          <article class="card">
-            <div class="card-top">
-              <h4>Removal</h4>
-            </div>
-            <p class="price">From <strong>EGP 100</strong></p>
-            <a class="card-link" href="#book" data-service-pick="Removal">Book a removal</a>
-          </article>
-
-        </div>
-      </div>
-
-      <p class="note">Prices are in Egyptian pounds and are for the service on its own, without design.
-        Design is an extra: its price and the final session time depend on the design, and both are agreed before we start.
+      <p class="note">Prices are in Egyptian pounds, and every price belongs to the service on its own:
+        a set is a line of its own, never two prices added together.
+        Where the price depends on the design it says so, with the price it starts from.
+        The final price and the session time are confirmed at the studio before we start.
         Lashes and skin care are booked on WhatsApp, not through the booking form.</p>
     </div>
   </section>
@@ -286,6 +174,8 @@
 
       <div class="form-shell">
         <form class="book-form" id="bookingForm" novalidate>
+
+          <p class="form-banner" id="formBanner" hidden></p>
 
           <div class="hp-field" aria-hidden="true">
             <label for="f-hp">Leave this empty</label>
@@ -445,8 +335,8 @@
   </svg>
 </a>
 
-<script src="config.js?v=11"></script>
-<script src="app.js?v=8"></script>
+<script src="config.js?v=12"></script>
+<script src="app.js?v=9"></script>
 <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () {
