@@ -32,23 +32,75 @@ window.SALON = {
   // min: مدة الخدمة بالدقايق. المدة اللي الموقع بيحسب بيها المواعيد بتيجي من الشيت
   // (DURATIONS في apps-script/Code.gs) — خلّي الرقمين متساويين.
   services: [
-    { name: "Fake nails", price: 350, min: 60 },
-    { name: "Refill", price: 450, min: 90 },
-    { name: "Hard gel", price: 500, min: 120 },
-    { name: "Gel polish", price: 350, min: 90 },
-    { name: "Design", price: null, min: 30 },
-    { name: "Pedicure", price: 150, min: 45 },
-    { name: "Gel feet", price: 150, min: 60 },
-    { name: "Treatment", price: 450, min: 60 },
-    { name: "Removal", price: 100, min: 30 },
-    { name: "Not sure yet", price: null, min: 90 }
+    // الأسعار من تقفيلات الشيت الحقيقي (نوفمبر + ديسمبر 2026): السعر الأكثر تكراراً لكل خدمة.
+    // includes: اللي داخل في السعر. extra: اللي بيتحاسب زيادة.
+    // group: اسم المجموعة اللي الكارت بيتعرض تحتها.
+    { name: "Fake nails", price: 350, min: 60, group: "Nails",
+      includes: "Full set, one colour",
+      extra: "Design, French tips, charms and extra length are charged extra" },
+    { name: "Refill", price: 450, min: 90, group: "Nails",
+      includes: "Refill of an existing set, one colour",
+      extra: "Design, French tips and charms are charged extra" },
+    { name: "Hard gel", price: 500, min: 120, group: "Nails",
+      includes: "Hard gel overlay, one colour",
+      extra: "Design, French tips and extra length are charged extra" },
+    { name: "Gel polish", price: 300, min: 90, group: "Nails",
+      includes: "Gel polish on natural nails, one colour",
+      extra: "Design, French tips and removing an old set are charged extra" },
+    { name: "Design", price: null, from: 100, min: 30, group: "Nails",
+      includes: "Hand-painted art, per nail or per set",
+      extra: "Price depends on the design and is agreed before we start" },
+
+    { name: "Pedicure", price: 150, min: 45, group: "Feet",
+      includes: "Shaping, cuticles and one colour",
+      extra: "Gel polish and callus work are charged extra" },
+    { name: "Gel feet", price: 150, min: 60, group: "Feet",
+      includes: "Gel polish on toes, one colour",
+      extra: "French tips, design and removal are charged extra" },
+
+    { name: "Treatment", price: 450, min: 60, group: "Care",
+      includes: "Repair treatment on your natural nails",
+      extra: "Extra products and add-on treatments are charged extra" },
+    { name: "Removal", price: 100, min: 30, group: "Care",
+      includes: "Soak-off of gel or hard gel done at the studio",
+      extra: "Removing work done elsewhere and removing design are charged extra" },
+    { name: "Lashes", price: 350, min: 60, group: "Care", online: false,
+      includes: "Classic set",
+      extra: "Volume and refills are priced on WhatsApp" },
+    { name: "Skin care", price: 250, min: 45, group: "Care", online: false,
+      includes: "Basic facial",
+      extra: "Add-ons are priced on WhatsApp" },
+
+    // تركيبات: كل واحدة بند لوحدها بسعرها، مش سعر خدمتين متجمعين.
+    { name: "Fake nails + Design", price: 450, min: 90, group: "Sets",
+      includes: "Full set with design",
+      extra: "Extra length and charms are charged extra" },
+    { name: "Refill + Design", price: 550, min: 120, group: "Sets",
+      includes: "Refill with design",
+      extra: "French tips and charms are charged extra" },
+    { name: "Hard gel + Design", price: 600, min: 150, group: "Sets",
+      includes: "Hard gel overlay with design",
+      extra: "Extra length and charms are charged extra" },
+    { name: "Refill + Gel feet", price: 600, min: 150, group: "Sets",
+      includes: "Refill plus gel polish on toes",
+      extra: "Design on hands or feet is charged extra" },
+    { name: "Fake nails + Pedicure", price: 450, min: 105, group: "Sets",
+      includes: "Full set plus a pedicure",
+      extra: "Design and gel polish on toes are charged extra" },
+    { name: "Pedicure + Gel polish", price: 300, min: 90, group: "Sets",
+      includes: "Pedicure plus gel polish on hands",
+      extra: "Design is charged extra" },
+    { name: "Treatment + Gel", price: 600, min: 120, group: "Sets",
+      includes: "Repair treatment plus gel polish",
+      extra: "Design is charged extra" },
+
+    { name: "Not sure yet", price: null, min: 90, group: "Care",
+      includes: "We look at your nails first and agree the price together",
+      extra: "Price confirmed at the studio" }
   ],
 
   // خدمات بتتحجز على واتساب بس (مش على الشبكة)
-  whatsappOnly: [
-    { name: "Lashes", price: 200 },
-    { name: "Skin care", price: 250 }
-  ],
+  whatsappOnly: [],
 
   // طرق الدفع اللي تظهر في الفورم
   payments: ["Cash", "InstaPay", "Visa"],
@@ -59,7 +111,7 @@ window.SALON = {
 
   // المواعيد الثابتة في اليوم (5 مواعيد × 3 بنات). نفسها اللي في
   // apps-script/Code.gs (SLOT_TIMES) — واللي بيحدد الفاضي هو الشيت.
-  slots: { times: ["13:00", "14:30", "16:00", "17:30", "19:00"] },
+  slots: { times: ["12:00", "13:00", "14:30", "16:00", "17:30", "19:00", "20:30"] },
 
   // أسماء البنات زي ما بتتكتب في الشيت → الاسم اللي يظهر للعميلة
   staffNames: {
