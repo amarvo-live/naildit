@@ -213,7 +213,15 @@
             <span class="total-note" id="totalNote" hidden></span>
           </p>
 
-          <div class="deposit-box" id="depositBox">
+          <div class="deposit-choice">
+            <label class="deposit-check">
+              <input type="checkbox" id="f-deposit">
+              <span>I'll pay the <b>EGP <span id="depositAmountChoice">150</span></b> deposit now</span>
+            </label>
+            <p class="deposit-hint">Optional. If you skip it your booking is still confirmed and you pay at the studio.</p>
+          </div>
+
+          <div class="deposit-box" id="depositBox" hidden>
             <p class="deposit-head">Deposit to confirm: <b>EGP <span id="depositAmount">150</span></b></p>
             <ul class="deposit-list">
               <li><span class="k">InstaPay</span><b id="depositInstapay">01021902208</b></li>
