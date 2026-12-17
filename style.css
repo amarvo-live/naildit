@@ -828,3 +828,22 @@ a { color: inherit; text-decoration: none; }
 .deposit-list b { font-family: var(--font-head, inherit); letter-spacing: .3px; color: var(--ink, #3B3230); direction: ltr; unicode-bidi: embed; }
 .deposit-note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--muted, #8A7B78); }
 .deposit-note b { color: var(--ink, #3B3230); }
+
+
+/* ===== Price card lines (what is included / what is extra) ===== */
+.card .card-line { margin: 0 0 6px; font-size: 13px; line-height: 1.45; }
+.card .card-includes { color: var(--ink, #2b2224); }
+.card .card-extra { color: var(--muted, #7a6a6d); }
+.card .card-line + .card-link { margin-top: 8px; }
+
+/* ===== Form banner shown after a booking is confirmed ===== */
+.form-banner {
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #eef7ee;
+  border: 1px solid #cfe6cf;
+  color: #255c2a;
+  font-size: 14px;
+  line-height: 1.5;
+}
