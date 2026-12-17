@@ -291,6 +291,16 @@
   }
 
   // مبلغ الديبوزيت والرقمين بيجوا من تاب Settings في الشيت (?action=services)
+  function depositChosen() {
+    var box = document.getElementById("f-deposit");
+    return !!(box && box.checked);
+  }
+
+  function syncDepositBox() {
+    var box = document.getElementById("depositBox");
+    if (box) box.hidden = !depositChosen();
+  }
+
   function depositData() {
     var d = cfg.deposit || {};
     return {
@@ -304,7 +314,7 @@
   function applyDeposit() {
     var d = depositData();
     var pairs = [
-      ["#depositAmount", d.amount], ["#doneDepositAmount", d.amount],
+      ["#depositAmount", d.amount], ["#depositAmountChoice", d.amount], ["#doneDepositAmount", d.amount],
       ["#depositAmount2", d.amount], ["#doneDepositAmount2", d.amount],
       ["#depositInstapay", d.instapay], ["#doneInstapay", d.instapay],
       ["#depositVodafone", d.vodafone], ["#doneVodafone", d.vodafone],
@@ -610,7 +620,11 @@
     if (data.total) lines.push("Total from: EGP " + data.total + " (without design)");
     if (data.payment) lines.push("Payment: " + data.payment);
     var dep = depositData();
-    lines.push("Deposit: EGP " + dep.amount + " - InstaPay " + dep.instapay
+    if (!data.deposit || Number(data.deposit) <= 0) {
+      lines.push("Deposit: none - paying at the studio");
+      return lines;
+    }
+    lines.push("Deposit: EGP " + Number(data.deposit) + " - InstaPay " + dep.instapay
       + " / Vodafone Cash " + dep.vodafone + " (name " + dep.name + ")");
     lines.push("Your slot is held for now. It's confirmed as soon as the EGP " + dep.amount
       + " deposit arrives — if it doesn't, we'll release the slot to other clients.");
@@ -636,8 +650,12 @@
     if (data.total) rows.push(["Total from", "EGP " + data.total]);
     if (data.payment) rows.push(["Payment", data.payment]);
     var dep = depositData();
-    rows.push(["Deposit", "EGP " + dep.amount + " (" + dep.name + ")"]);
-    rows.push(["Status", "Pending deposit"]);
+    if (data.deposit && Number(data.deposit) > 0) {
+      rows.push(["Deposit", "EGP " + Number(data.deposit) + " (" + dep.name + ")"]);
+      rows.push(["Status", "Pending deposit"]);
+    } else {
+      rows.push(["Status", "Confirmed \u00b7 no deposit"]);
+    }
 
     rows.forEach(function (row) {
       var li = document.createElement("li");
@@ -712,7 +730,7 @@
       refreshSlots();
       if (verified) {
         if (backTimer) clearTimeout(backTimer);
-        backTimer = setTimeout(returnToForm, 7000);
+        backTimer = setTimeout(returnToForm, 3000);
       }
     }
 
@@ -777,6 +795,9 @@
     renderPickers();
     refreshSlots();
     setDateBounds();
+    syncDepositBox();
+    var depBox = document.getElementById("f-deposit");
+    if (depBox) depBox.addEventListener("change", syncDepositBox);
 
     form.addEventListener("submit", function (ev) {
       ev.preventDefault();
@@ -790,6 +811,7 @@
         phone: normalizePhone(phoneInput.value),
         services: services,
         total: servicesTotal(services).sum,
+        deposit: depositChosen() ? depositData().amount : 0,
         payment: selectedPayment(),
         date: dateInput.value,
         time: timeSelect.value,
