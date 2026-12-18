@@ -545,6 +545,7 @@
       + "&phone=" + encodeURIComponent(data.phone || "")
       + "&services=" + encodeURIComponent((data.services || []).join(","))
       + "&total=" + encodeURIComponent(data.total || 0)
+      + "&deposit=" + encodeURIComponent(data.deposit || 0)
       + "&payment=" + encodeURIComponent(data.payment || "")
       + "&day=" + encodeURIComponent(data.date || "")
       + "&time=" + encodeURIComponent(data.time || "")
