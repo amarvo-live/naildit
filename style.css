@@ -866,3 +866,18 @@ a { color: inherit; text-decoration: none; }
   color: var(--muted, #7a6a6d);
   vertical-align: middle;
 }
+
+/* سكرين تحويل الديبوزيت */
+.shot-field { margin-top: 12px; }
+.shot-label { display: block; font-size: 13px; font-weight: 600; color: var(--ink, #3B3230); margin-bottom: 6px; }
+.shot-field input[type="file"] {
+  width: 100%; font: inherit; font-size: 13px; color: var(--muted, #8A7B78);
+  background: #fff; border: 1px dashed rgba(165, 80, 95, .45); border-radius: 12px;
+  padding: 10px 12px; cursor: pointer;
+}
+.shot-field input[type="file"]::file-selector-button {
+  font: inherit; font-size: 12.5px; margin-inline-end: 10px; padding: 7px 12px;
+  border: 0; border-radius: 999px; background: #a5505f; color: #fff; cursor: pointer;
+}
+.shot-hint { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted, #8A7B78); }
+.shot-preview { display: block; margin-top: 10px; width: 100%; max-width: 220px; border-radius: 12px; border: 1px solid rgba(165, 80, 95, .25); }
