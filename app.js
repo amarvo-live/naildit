@@ -713,6 +713,74 @@
     doneBox.scrollIntoView({ block: "center", behavior: "smooth" });
   }
 
+  // سكرين تحويل الديبوزيت: بنصغّر الصورة في المتصفح ونبعتها للـApps Script،
+  // والسكربت بيرفعها على Drive ويحط اللينك في عمود «Deposit screenshot» في الشيت.
+  var shotPromise = null;
+
+  function compressImage(file, maxSide, quality) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || img.width;
+          var h = img.naturalHeight || img.height;
+          var scale = Math.min(1, maxSide / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * scale));
+          var ch = Math.max(1, Math.round(h * scale));
+          var c = document.createElement("canvas");
+          c.width = cw; c.height = ch;
+          c.getContext("2d").drawImage(img, 0, 0, cw, ch);
+          URL.revokeObjectURL(url);
+          var data = c.toDataURL("image/jpeg", quality || 0.72);
+          resolve({ mime: "image/jpeg", data: (data.split(",")[1] || "") });
+        } catch (e) { reject(e); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("image")); };
+      img.src = url;
+    });
+  }
+
+  function depositShotUpload(code, shot) {
+    var base = cfg.bookingFallback || cfg.bookingEndpoint;
+    if (!base || !shot || !shot.data) return Promise.resolve(false);
+    function once() {
+      return fetch(base, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "deposit", code: code, image: shot.data, mime: shot.mime })
+      }).then(function (r) { return r.text(); }).then(function (t) {
+        try { return JSON.parse(t).ok === true; } catch (e) { return false; }
+      }).catch(function () { return false; });
+    }
+    // الصف ممكن ميكونش اتكتب لسه، فبنحاول تاني بعد ثانيتين وخمسة
+    return once().then(function (ok) {
+      if (ok) return true;
+      return wait(2500).then(once).then(function (ok2) {
+        if (ok2) return true;
+        return wait(5000).then(once);
+      });
+    });
+  }
+
+  function shotFile() {
+    var input = document.getElementById("f-shot");
+    if (!input || !input.files || !input.files.length) return null;
+    return input.files[0] || null;
+  }
+
+  function syncShotPreview() {
+    var input = document.getElementById("f-shot");
+    var preview = document.getElementById("shotPreview");
+    var file = shotFile();
+    if (!input || !preview) return;
+    if (preview._url) { try { URL.revokeObjectURL(preview._url); } catch (e) {} preview._url = null; }
+    if (!file) { preview.hidden = true; preview.removeAttribute("src"); return; }
+    preview._url = URL.createObjectURL(file);
+    preview.src = preview._url;
+    preview.hidden = false;
+  }
+
   function submitBooking(data, button) {
     var label = $(".submit-label", button);
 
@@ -740,6 +808,15 @@
 
     function finish(verified) {
       if (verified) clearPending();
+      if (verified) {
+        Promise.resolve(shotPromise).then(function (shot) {
+          if (!shot || !data.code) return;
+          depositShotUpload(data.code, shot).then(function (ok) {
+            var note = document.querySelector("#doneDeposit .deposit-note");
+            if (ok && note) note.textContent = "Screenshot received. We'll confirm your booking on WhatsApp.";
+          });
+        }).catch(function () {});
+      }
       lastBooked = { date: data.date, time: data.time, code: data.code || "" };
       showDone(data, verified ? {} : { unverified: true });
       working(false);
@@ -774,6 +851,8 @@
     doneBox.hidden = true;
     form.hidden = false;
     form.reset();
+    shotPromise = null;
+    syncShotPreview();
     clearErrors();
     renderPickers();
     if (lastBooked) {
@@ -815,6 +894,8 @@
     syncDepositBox();
     var depBox = document.getElementById("f-deposit");
     if (depBox) depBox.addEventListener("change", syncDepositBox);
+    var shotInput = document.getElementById("f-shot");
+    if (shotInput) shotInput.addEventListener("change", syncShotPreview);
 
     form.addEventListener("submit", function (ev) {
       ev.preventDefault();
@@ -841,6 +922,10 @@
         if (firstErr) firstErr.focus();
         return;
       }
+
+      var file = depositChosen() ? shotFile() : null;
+      shotPromise = file ? compressImage(file, 1400, 0.72).catch(function () { return null; })
+                         : Promise.resolve(null);
 
       submitBooking(data, form.querySelector(".submit-btn, .form-submit"));
     });
