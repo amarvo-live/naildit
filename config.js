@@ -6,8 +6,8 @@
 window.SALON = {
 
   /* ---- واتساب ---- */
-  // أرقام بس، بكود البلد ومن غير + أو مسافات (201021902208 = 01021902208 — رقم حجز الصالون)
-  whatsapp: "201021902208",
+  // أرقام بس، بكود البلد ومن غير + أو مسافات (20114333620 = 01114333620 — رقم حجز الصالون)
+  whatsapp: "20114333620",
   waMessage: "Hi, I'd like to book an appointment at Nail'd it",
   waMessageService: "Hi, I'd like to book {service} at Nail'd it",
 
