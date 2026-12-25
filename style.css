@@ -881,3 +881,12 @@ a { color: inherit; text-decoration: none; }
 }
 .shot-hint { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted, #8A7B78); }
 .shot-preview { display: block; margin-top: 10px; width: 100%; max-width: 220px; border-radius: 12px; border: 1px solid rgba(165, 80, 95, .25); }
+
+/* ---------- deposit amount field ---------- */
+.deposit-box .deposit-amount-field { margin: 0 0 14px; }
+.deposit-box .deposit-amount-field label { display: block; font-size: 14px; margin-bottom: 6px; color: inherit; }
+.deposit-box .deposit-amount-field input {
+  width: 100%; max-width: 160px; padding: 10px 12px; font: inherit;
+  border: 1px solid rgba(0,0,0,.18); border-radius: 8px; background: #fff;
+}
+.deposit-box .deposit-amount-field input:focus { outline: 2px solid #C98B8B; outline-offset: 1px; }
