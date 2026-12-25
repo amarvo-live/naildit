@@ -31,6 +31,11 @@ window.SALON = {
   // min: مدة زيادة مبدئية للديزاين، عمرو يقدر يظبطها من الشيت.
   // min: مدة الخدمة بالدقايق. المدة اللي الموقع بيحسب بيها المواعيد بتيجي من الشيت
   // (DURATIONS في apps-script/Code.gs) — خلّي الرقمين متساويين.
+  // سطر تحت اسم المجموعة
+  groupNotes: {
+    "Hair By Hair": "Pick them one by one: every lash style is a separate service you can book on its own."
+  },
+
   services: [
     // الأسعار من تقفيلات الشيت الحقيقي (نوفمبر + ديسمبر 2026): السعر الأكثر تكراراً لكل خدمة.
     // includes: اللي داخل في السعر. extra: اللي بيتحاسب زيادة.
@@ -66,12 +71,26 @@ window.SALON = {
     { name: "Removal", price: 100, min: 30, group: "Care",
       includes: "Soak-off of gel or hard gel done at the studio",
       extra: "Removing work done elsewhere and removing design are charged extra" },
-    { name: "Lashes", price: 350, min: 60, group: "Care", online: false,
-      includes: "Classic set",
-      extra: "Volume and refills are priced on WhatsApp" },
-    { name: "Skin care", price: 250, min: 45, group: "Care", online: false,
-      includes: "Basic facial",
-      extra: "Add-ons are priced on WhatsApp" },
+    { name: "Brow Lamination", price: null, min: 60, noPrice: true, group: "Care",
+      includes: "Brow lamination",
+      extra: "Tint and shaping are priced on WhatsApp" },
+
+    // Hair By Hair: لاشات، كل ستايل بند لوحده، من غير سعر ومن غير ديبوزيت — السعر بيتقال على واتساب.
+    { name: "Classic", price: null, min: 90, noPrice: true, group: "Hair By Hair",
+      includes: "Classic set, one extension on each natural lash",
+      extra: "Price is confirmed on WhatsApp" },
+    { name: "Hybrid", price: null, min: 90, noPrice: true, group: "Hair By Hair",
+      includes: "Mix of classic lashes and volume fans",
+      extra: "Price is confirmed on WhatsApp" },
+    { name: "Volume", price: null, min: 90, noPrice: true, group: "Hair By Hair",
+      includes: "Handmade volume fans",
+      extra: "Price is confirmed on WhatsApp" },
+    { name: "Mega Volume", price: null, min: 90, noPrice: true, group: "Hair By Hair",
+      includes: "The densest set, thinnest fans",
+      extra: "Price is confirmed on WhatsApp" },
+    { name: "Colored lashes", price: null, min: 90, noPrice: true, group: "Hair By Hair",
+      includes: "Coloured set, buy one get one",
+      extra: "One coloured set free with every coloured set. Price is confirmed on WhatsApp" },
 
     // تركيبات: كل واحدة بند لوحدها بسعرها، مش سعر خدمتين متجمعين.
     { name: "Fake nails + Design", price: null, min: 90, noPrice: true, group: "Sets",
