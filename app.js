@@ -906,6 +906,9 @@
     doneBox.hidden = true;
     form.hidden = false;
     form.reset();
+    var depReset = depositAmountInput();
+    if (depReset) depReset.value = String(depositData().amount);
+    syncDepositAmount();
     shotPromise = null;
     syncShotPreview();
     clearErrors();
