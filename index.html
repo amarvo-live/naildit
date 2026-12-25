@@ -216,12 +216,17 @@
           <div class="deposit-choice">
             <label class="deposit-check">
               <input type="checkbox" id="f-deposit">
-              <span>I'll pay the <b>EGP <span id="depositAmountChoice">150</span></b> deposit now</span>
+              <span>I'll pay a deposit now <b>(EGP <span id="depositAmountChoice">150</span>)</b></span>
             </label>
             <p class="deposit-hint">Optional. If you skip it your booking is still confirmed and you pay at the studio.</p>
           </div>
 
           <div class="deposit-box" id="depositBox" hidden>
+            <div class="field deposit-amount-field">
+              <label for="f-deposit-amount">Deposit amount (EGP)</label>
+              <input id="f-deposit-amount" type="number" inputmode="numeric" min="0" step="10" value="150">
+              <p class="field-error" data-error-for="deposit"></p>
+            </div>
             <p class="deposit-head">Deposit to confirm: <b>EGP <span id="depositAmount">150</span></b></p>
             <ul class="deposit-list">
               <li><span class="k">InstaPay</span><b id="depositInstapay">01021902208</b></li>
