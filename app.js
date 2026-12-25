@@ -687,10 +687,15 @@
       lines.push("Deposit: none");
       return lines;
     }
+    var paidAll = !!(data.total && Number(data.deposit) >= Number(data.total));
     lines.push("Deposit: EGP " + Number(data.deposit) + " - InstaPay " + dep.instapay
       + " / Vodafone Cash " + dep.vodafone + " (name " + dep.name + ")");
-    lines.push("Your slot is held for now. It's confirmed as soon as the EGP " + Number(data.deposit)
-      + " deposit arrives — if it doesn't, we'll release the slot to other clients.");
+    if (paidAll) {
+      lines.push("The deposit covers the full amount, so the booking is confirmed.");
+    } else {
+      lines.push("Your slot is held for now. It's confirmed as soon as the EGP " + Number(data.deposit)
+        + " deposit arrives — if it doesn't, we'll release the slot to other clients.");
+    }
     lines.push("الموعد محجوز لك مؤقتًا، ويتأكد أول ما يوصل الديبوزيت. لو مجاش، بنرجّع الموعد لعميلة تانية.");
     lines.push("Transfer screenshot attached");
     lines.push("Day: " + prettyDate(data.date));
@@ -715,16 +720,19 @@
     var dep = depositData();
     var doneDep = document.getElementById("doneDeposit");
     var wantsDeposit = !!(data.deposit && Number(data.deposit) > 0);
+    var paidInFullEarly = !!(data.total && Number(data.deposit) >= Number(data.total));
     if (doneDep) doneDep.hidden = !wantsDeposit;
     var doneText = document.getElementById("doneText");
     if (doneText) {
       doneText.textContent = wantsDeposit
-        ? "Your time is held for you. Send the deposit to confirm it."
+        ? (paidInFullEarly ? "Your booking is confirmed and paid in full. See you then."
+                           : "Your time is held for you. Send the deposit to confirm it.")
         : "Your booking is confirmed. You can pay at the studio.";
     }
-    if (data.deposit && Number(data.deposit) > 0) {
+    var paidInFull = !!(data.total && Number(data.deposit) >= Number(data.total));
+    if (wantsDeposit) {
       rows.push(["Deposit", "EGP " + Number(data.deposit) + " (" + dep.name + ")"]);
-      rows.push(["Status", "Pending deposit"]);
+      rows.push(["Status", paidInFull ? "Confirmed - paid in full" : "Pending deposit"]);
     } else {
       rows.push(["Status", "Confirmed"]);
     }
