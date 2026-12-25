@@ -51,9 +51,11 @@ window.SALON = {
       includes: "Hand-painted art, per nail or per set",
       extra: "Price depends on the design and is agreed before we start" },
 
-    { name: "Pedicure", price: 150, min: 45, colorOnly: true, group: "Feet",
+    { name: "Pedicure Classic", price: 150, min: 45, colorOnly: true, group: "Feet",
       includes: "Shaping, cuticles and one colour",
       extra: "Gel polish and callus work are charged extra" },
+    { name: "Pedicure VIP", price: 400, min: 60, group: "Feet" },
+    { name: "Pedicure Hand", price: 150, min: 30, group: "Feet" },
     { name: "Gel feet", price: 150, min: 60, colorOnly: true, group: "Feet",
       includes: "Gel polish on toes, one colour",
       extra: "French tips, design and removal are charged extra" },
