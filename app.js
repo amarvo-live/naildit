@@ -307,6 +307,52 @@
   function syncDepositBox() {
     var box = document.getElementById("depositBox");
     if (box) box.hidden = !depositChosen();
+    syncDepositAmount();
+  }
+
+  // خانة مبلغ الديبوزيت: من 0 لحد إجمالي الحجز
+  function depositAmountInput() {
+    return document.getElementById("f-deposit-amount");
+  }
+
+  function bookingTotal() {
+    var t = servicesTotal(selectedServices());
+    return Number(t.sum) || 0;
+  }
+
+  function depositAmountValue() {
+    var el = depositAmountInput();
+    var raw = el ? String(el.value).replace(/[^0-9.]/g, "") : "";
+    var v = raw === "" ? 0 : Math.round(Number(raw));
+    if (!isFinite(v) || v < 0) v = 0;
+    return v;
+  }
+
+  // بيظبط الحد الأقصى والخانات المكتوبة بالمبلغ اللي العميلة كتبته
+  function syncDepositAmount() {
+    var el = depositAmountInput();
+    var total = bookingTotal();
+    var v = depositAmountValue();
+    if (el) {
+      if (total > 0) el.setAttribute("max", String(total));
+      else el.removeAttribute("max");
+      if (total > 0 && v > total) {
+        v = total;
+        el.value = String(total);
+      }
+    }
+    ["#depositAmount", "#depositAmountChoice", "#depositAmount2"].forEach(function (sel) {
+      var node = document.querySelector(sel);
+      if (node) node.textContent = String(v);
+    });
+    var hint = document.querySelector('[data-error-for="deposit"]');
+    if (hint) {
+      if (total > 0 && depositAmountValue() > total) {
+        hint.textContent = "Deposit can't be more than the booking total (EGP " + total + ")";
+      } else if (hint.textContent && hint.textContent.indexOf("Deposit can't") === 0) {
+        hint.textContent = "";
+      }
+    }
   }
 
   function depositData() {
@@ -321,6 +367,8 @@
 
   function applyDeposit() {
     var d = depositData();
+    var amountEl = depositAmountInput();
+    if (amountEl && !amountEl.value) amountEl.value = String(d.amount);
     var pairs = [
       ["#depositAmount", d.amount], ["#depositAmountChoice", d.amount], ["#doneDepositAmount", d.amount],
       ["#depositAmount2", d.amount], ["#doneDepositAmount2", d.amount],
@@ -348,6 +396,7 @@
         ? "About " + prettyDuration(mins) + (hasDesign ? " + design time" : "")
         : "";
     }
+    syncDepositAmount();
     if (totalNote) {
       var parts = [];
       if (hasDesign) parts.push("Design is priced by the design.");
@@ -497,6 +546,11 @@
       ok = false;
     }
 
+    if (data.deposit && Number(data.deposit) > 0 && data.total && Number(data.deposit) > Number(data.total)) {
+      setError("deposit", "Deposit can't be more than the booking total (EGP " + data.total + ")");
+      ok = false;
+    }
+
     if (!data.date) {
       setError("date", "Pick a day");
       ok = false;
@@ -635,7 +689,7 @@
     }
     lines.push("Deposit: EGP " + Number(data.deposit) + " - InstaPay " + dep.instapay
       + " / Vodafone Cash " + dep.vodafone + " (name " + dep.name + ")");
-    lines.push("Your slot is held for now. It's confirmed as soon as the EGP " + dep.amount
+    lines.push("Your slot is held for now. It's confirmed as soon as the EGP " + Number(data.deposit)
       + " deposit arrives — if it doesn't, we'll release the slot to other clients.");
     lines.push("الموعد محجوز لك مؤقتًا، ويتأكد أول ما يوصل الديبوزيت. لو مجاش، بنرجّع الموعد لعميلة تانية.");
     lines.push("Transfer screenshot attached");
@@ -895,6 +949,8 @@
     syncDepositBox();
     var depBox = document.getElementById("f-deposit");
     if (depBox) depBox.addEventListener("change", syncDepositBox);
+    var depAmount = depositAmountInput();
+    if (depAmount) depAmount.addEventListener("input", syncDepositAmount);
     var shotInput = document.getElementById("f-shot");
     if (shotInput) shotInput.addEventListener("change", syncShotPreview);
 
@@ -910,7 +966,7 @@
         phone: normalizePhone(phoneInput.value),
         services: services,
         total: servicesTotal(services).sum,
-        deposit: depositChosen() ? depositData().amount : 0,
+        deposit: depositChosen() ? depositAmountValue() : 0,
         payment: selectedPayment(),
         date: dateInput.value,
         time: timeSelect.value,
