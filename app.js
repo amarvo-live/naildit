@@ -257,6 +257,13 @@
         cards.appendChild(card);
       });
       wrap.appendChild(cards);
+      var groupNote = (cfg.groupNotes || {})[g];
+      if (groupNote) {
+        var noteEl = document.createElement("p");
+        noteEl.className = "note group-note";
+        noteEl.textContent = groupNote;
+        wrap.appendChild(noteEl);
+      }
       host.appendChild(wrap);
     });
   }
