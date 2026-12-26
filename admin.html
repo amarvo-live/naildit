@@ -375,21 +375,40 @@
 
   function setupInstall() {
     var btn = $("install");
+    var hint = $("iosHint");
     var prompt = null;
+    var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    var standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+
+    function showHint(text) {
+      if (!hint) return;
+      hint.textContent = text;
+      hint.style.display = "block";
+    }
+
     window.addEventListener("beforeinstallprompt", function (e) {
       e.preventDefault();
       prompt = e;
-      btn.style.display = "block";
     });
+    window.addEventListener("appinstalled", function () { btn.style.display = "none"; if (hint) hint.style.display = "none"; });
+
+    // الزرار يظهر على الموبايل والكمبيوتر طول ما التطبيق مش مثبت
+    if (!standalone) btn.style.display = "block";
+
     btn.addEventListener("click", function () {
-      if (!prompt) return;
-      prompt.prompt();
-      prompt.userChoice.then(function () { prompt = null; btn.style.display = "none"; });
+      if (prompt) {
+        prompt.prompt();
+        prompt.userChoice.then(function () { prompt = null; });
+        return;
+      }
+      if (isIOS) {
+        showHint("على الآيفون: زرار المشاركة (المربع اللي فوق مع السهم) ← «إضافة إلى الشاشة الرئيسية».");
+      } else {
+        showHint("من قائمة المتصفح (⋮) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».");
+      }
     });
-    window.addEventListener("appinstalled", function () { btn.style.display = "none"; });
-    var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    var standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
-    if (isIOS && !standalone) $("iosHint").style.display = "block";
+
+    if (isIOS && !standalone && hint) hint.style.display = "none";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(function () {});
     }
