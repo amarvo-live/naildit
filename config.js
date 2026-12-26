@@ -88,9 +88,6 @@ window.SALON = {
     { name: "Mega Volume", price: null, min: 90, noPrice: true, group: "Hair By Hair",
       includes: "The densest set, thinnest fans",
       extra: "Price is confirmed on WhatsApp" },
-    { name: "Colored lashes", price: null, min: 90, noPrice: true, group: "Hair By Hair",
-      includes: "Coloured set, buy one get one",
-      extra: "One coloured set free with every coloured set. Price is confirmed on WhatsApp" },
 
     // تركيبات: كل واحدة بند لوحدها بسعرها، مش سعر خدمتين متجمعين.
     { name: "Fake nails + Design", price: null, min: 90, noPrice: true, group: "Sets",
