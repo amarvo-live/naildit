@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="/manifest-admin.json">
+<meta name="theme-color" content="#7A3F47">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="حجوزات">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>إدخال حجز — Nail'd it</title>
+<style>
+  :root { --ink:#2b2b2b; --muted:#7b6f6f; --line:#e6dcd8; --brand:#7A3F47; --bg:#fbf7f5; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",Tahoma,Arial,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:14px 18px; display:flex; gap:10px; align-items:center; }
+  header b { font-size:18px; color:var(--brand); }
+  header span { color:var(--muted); font-size:13px; }
+  main { max-width:720px; margin:0 auto; padding:18px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
+  input[type=text], input[type=tel], input[type=date], input[type=time], input[type=number], input[type=password], select {
+    width:100%; padding:14px 14px; min-height:52px; border:1px solid var(--line); border-radius:12px; font-size:17px; background:#fff; color:var(--ink);
+  }
+  .brow { padding:10px 4px; border-bottom:1px solid var(--line); font-size:16px; }
+  .brow:last-child { border-bottom:0; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; }
+  .row > div { flex:1 1 160px; }
+  .services { display:grid; grid-template-columns:1fr 1fr; gap:6px 12px; max-height:260px; overflow:auto; padding:6px 2px; }
+  .services label { display:flex; gap:8px; align-items:center; font-size:14px; color:var(--ink); margin:0; }
+  button.primary { width:100%; padding:16px; min-height:56px; border:0; border-radius:12px; background:var(--brand); color:#fff; font-size:16px; font-weight:600; margin-top:14px; cursor:pointer; }
+  button.primary:disabled { opacity:.6; cursor:default; }
+  .msg { margin-top:12px; padding:12px; border-radius:10px; font-size:14px; display:none; }
+  .msg.ok { display:block; background:#eef7ee; border:1px solid #cfe6cf; }
+  .msg.err { display:block; background:#fdeeee; border:1px solid #f2cccc; }
+  .hint { font-size:12px; color:var(--muted); margin-top:6px; }
+  .code { font-size:22px; font-weight:700; letter-spacing:2px; color:var(--brand); }
+</style>
+</head>
+<body>
+<header><b>Nail'd it</b><span>إدخال حجز يدوي — للإدارة فقط</span></header>
+<main>
+  <div class="card">
+    <label for="key">مفتاح الإدارة</label>
+    <input id="key" type="password" placeholder="اكتب المفتاح مرة واحدة" autocomplete="off">
+    <p class="hint">المفتاح بيتحفظ في المتصفح ده بس، ومش بيتكتب في الشيت ولا بيظهر في أي مكان.</p>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <label for="date">التاريخ</label>
+        <input id="date" type="date" required>
+      </div>
+      <div>
+        <label for="time">من (الميعاد)</label>
+        <input id="time" type="text" placeholder="مثال: 5:00 PM أو 17:00" autocomplete="off">
+      </div>
+      <div>
+        <label for="to">إلى (اختياري)</label>
+        <input id="to" type="text" placeholder="6:00 PM — لو فاضي يقفل ميعاده بس" autocomplete="off">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="name">اسم العميلة</label>
+        <input id="name" type="text" autocomplete="off">
+      </div>
+      <div>
+        <label for="phone">الموبايل</label>
+        <input id="phone" type="tel" placeholder="01xxxxxxxxx" autocomplete="off">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="tech">البنت</label>
+        <select id="tech"><option value="">أي حد</option></select>
+      </div>
+      <div>
+        <label for="payment">طريقة الدفع</label>
+        <select id="payment">
+          <option value="">—</option>
+          <option value="Cash">Cash</option>
+          <option value="Transfer">Transfer</option>
+          <option value="InstaPay">InstaPay</option>
+        </select>
+      </div>
+      <div>
+        <label for="deposit">ديبوزيت (اختياري)</label>
+        <input id="deposit" type="number" min="0" step="10" placeholder="0">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>الخدمات</label>
+    <div id="services" class="services"><span class="hint">بيحمّل الخدمات…</span></div>
+    <p class="hint" id="total">الإجمالي: —</p>
+  </div>
+
+  <div class="card">
+    <label>حجوزات اليوم</label>
+    <div id="dayList"><p class="hint">اكتب المفتاح عشان تشوف حجوزات اليوم</p></div>
+  </div>
+
+  <div class="card">
+    <label style="display:flex;gap:8px;align-items:center;margin:0">
+      <input id="force" type="checkbox" style="width:auto">
+      <span>تجاوز التحذيرات (أضف الحجز برغم إن الميعاد مشغول أو البنت مقفولة)</span>
+    </label>
+    <button id="install" class="primary" style="display:none;background:#2b2b2b;margin-top:10px">ثبّت التطبيق على الشاشة</button>
+    <p class="hint" id="iosHint" style="display:none">على الآيفون: زرار المشاركة (المربع اللي فوق مع السهم) ← «إضافة إلى الشاشة الرئيسية».</p>
+    <button id="send" class="primary">أضف الحجز</button>
+    <div id="msg" class="msg"></div>
+  </div>
+</main>
+<script>
+(function () {
+  var ENDPOINT = "https://nailedit-api.ghalia-tv-kids.workers.dev";
+  var KEY_STORE = "naildit_admin_key";
+  var $ = function (id) { return document.getElementById(id); };
+  var services = [];
+
+  function get(url) {
+    return fetch(url + (url.indexOf("?") === -1 ? "?" : "&") + "_=" + Date.now(),
+      { method: "GET", redirect: "follow", cache: "no-store" }).then(function (r) { return r.json(); });
+  }
+
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function isoDate(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+
+  function money(n) { return (Number(n) || 0) + " ج"; }
+
+  function renderServices(list) {
+    services = list || [];
+    var box = $("services");
+    box.innerHTML = "";
+    if (!services.length) { box.innerHTML = '<span class="hint">مفيش خدمات في الشيت</span>'; return; }
+    services.forEach(function (s, i) {
+      var lab = document.createElement("label");
+      var cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.value = s.name;
+      cb.setAttribute("data-price", s.price === null || s.price === undefined ? "" : s.price);
+      cb.addEventListener("change", updateTotal);
+      lab.appendChild(cb);
+      lab.appendChild(document.createTextNode(s.name + (s.price ? " — " + s.price : "")));
+      box.appendChild(lab);
+    });
+    updateTotal();
+  }
+
+  function chosen() {
+    return Array.prototype.slice.call(document.querySelectorAll("#services input:checked")).map(function (c) { return c.value; });
+  }
+
+  function updateTotal() {
+    var sum = 0, any = false;
+    Array.prototype.slice.call(document.querySelectorAll("#services input:checked")).forEach(function (c) {
+      var p = c.getAttribute("data-price");
+      if (p !== "" && p !== null) { sum += Number(p) || 0; any = true; }
+    });
+    $("total").textContent = "الإجمالي: " + (any ? money(sum) : "—");
+  }
+
+  function loadStaff() {
+    var date = $("date").value;
+    var sel = $("tech");
+    if (!date) { sel.innerHTML = '<option value="">أي حد</option>'; return; }
+    get(ENDPOINT + "?action=staff&date=" + encodeURIComponent(date)).then(function (out) {
+      var keep = sel.value;
+      sel.innerHTML = '<option value="">أي حد</option>';
+      (out.staff || []).forEach(function (name) {
+        var o = document.createElement("option");
+        o.value = name; o.textContent = name;
+        sel.appendChild(o);
+      });
+      if (keep) sel.value = keep;
+    }).catch(function () {});
+  }
+
+  function pretty12(t) {
+    var p = String(t || "").split(":");
+    if (p.length < 2) return t || "—";
+    var h = Number(p[0]), m = p[1];
+    var ap = h >= 12 ? "م" : "ص";
+    var hh = h % 12; if (hh === 0) hh = 12;
+    return hh + ":" + m + " " + ap;
+  }
+
+  function loadDay() {
+    var date = $("date").value, key = $("key").value.trim();
+    var box = $("dayList");
+    if (!date || !key) { box.innerHTML = '<p class="hint">اكتب المفتاح عشان تشوف حجوزات اليوم</p>'; return; }
+    box.innerHTML = '<p class="hint">بيحمّل…</p>';
+    get(ENDPOINT + "?action=admin_day&date=" + encodeURIComponent(date) + "&key=" + encodeURIComponent(key))
+      .then(function (out) {
+        if (!out || !out.ok) {
+          box.innerHTML = '<p class="hint">' + ((out && out.error === "auth") ? "المفتاح غلط" : "مش قادر أجيب الحجوزات") + "</p>";
+          return;
+        }
+        var list = out.bookings || [];
+        if (!list.length) { box.innerHTML = '<p class="hint">مفيش حجوزات في اليوم ده</p>'; return; }
+        box.innerHTML = list.map(function (b) {
+          var who = b.client || "—";
+          return '<div class="brow"><b>' + pretty12(b.time) + '</b> · ' + who
+            + (b.tech ? ' · ' + b.tech : '')
+            + (b.services ? '<br><span class="hint">' + b.services + '</span>' : '')
+            + '</div>';
+        }).join("");
+      })
+      .catch(function () { box.innerHTML = '<p class="hint">مش قادر أجيب الحجوزات</p>'; });
+  }
+
+  function show(kind, html) {
+    var m = $("msg");
+    m.className = "msg " + kind;
+    m.innerHTML = html;
+  }
+
+  function errText(code) {
+    var map = {
+      auth: "المفتاح غلط — اكتب مفتاح الإدارة الصح.",
+      name: "اكتب اسم العميلة.",
+      phone: "الموبايل لازم يبقى 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.",
+      service: "اختار خدمة واحدة على الأقل.",
+      date: "اختار التاريخ.",
+      time: "الميعاد مش مفهوم — اكتبه زي 4:15 PM أو 16:15.",
+      slot_taken: "الميعاد ده مشغول (٣ حجوزات). شيل علامة التجاوز لو عايز تضيفه برغم كده.",
+      tech_off: "البنت مش موجودة في اليوم ده أو مقفولة في الميعاد ده. غيّر البنت أو فعّل التجاوز.",
+      closed_day: "اليوم ده مقفول في الشيت.",
+      rejected: "الطلب اترفض."
+    };
+    return map[code] || ("حصلت مشكلة: " + code);
+  }
+
+  function submit() {
+    var key = $("key").value.trim();
+    try { localStorage.setItem(KEY_STORE, key); } catch (e) {}
+    var data = {
+      action: "admin_book",
+      key: key,
+      date: $("date").value,
+      time: $("time").value.trim(),
+      to: $("to").value.trim(),
+      name: $("name").value.trim(),
+      phone: $("phone").value.trim(),
+      services: chosen(),
+      tech: $("tech").value,
+      payment: $("payment").value,
+      deposit: Number($("deposit").value) || 0,
+      force: $("force").checked ? 1 : 0
+    };
+    if (!data.date) { show("err", errText("date")); return; }
+    if (!data.time) { show("err", errText("time")); return; }
+    if (!data.name) { show("err", errText("name")); return; }
+    if (!data.services.length) { show("err", errText("service")); return; }
+
+    var btn = $("send");
+    btn.disabled = true;
+    show("ok", "بيتسجل…");
+    fetch(ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(data),
+      redirect: "follow"
+    }).then(function (r) { return r.json(); }).then(function (out) {
+      btn.disabled = false;
+      if (!out || !out.ok) { show("err", errText((out && out.error) || "error")); return; }
+      show("ok", (out.duplicate ? "الحجز ده كان متسجل قبل كده.<br>" : "تم الحجز ✔<br>")
+        + "الاسم: " + (data.name || "") + "<br>"
+        + "الميعاد: " + pretty12(data.time) + (data.to ? " – " + pretty12(data.to) : "") + "<br>"
+        + "البنت: " + (data.tech || "أي حد") + "<br>"
+        + "الكود: <span class='code'>" + out.code + "</span><br>"
+        + "<span class='hint'>الصف في تاب " + out.sheet + ": " + out.row + "</span>");
+      $("name").value = ""; $("phone").value = ""; $("time").value = "";
+      $("deposit").value = ""; $("force").checked = false;
+      Array.prototype.slice.call(document.querySelectorAll("#services input:checked")).forEach(function (c) { c.checked = false; });
+      updateTotal();
+      loadDay();
+    }).catch(function () {
+      btn.disabled = false;
+      show("err", "مش قادر أوصل للسيرفر — جرّب تاني.");
+    });
+  }
+
+  function setupInstall() {
+    var btn = $("install");
+    var prompt = null;
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      prompt = e;
+      btn.style.display = "block";
+    });
+    btn.addEventListener("click", function () {
+      if (!prompt) return;
+      prompt.prompt();
+      prompt.userChoice.then(function () { prompt = null; btn.style.display = "none"; });
+    });
+    window.addEventListener("appinstalled", function () { btn.style.display = "none"; });
+    var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    var standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+    if (isIOS && !standalone) $("iosHint").style.display = "block";
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(function () {});
+    }
+  }
+
+  function init() {
+    setupInstall();
+    var saved = "";
+    try { saved = localStorage.getItem(KEY_STORE) || ""; } catch (e) {}
+    if (saved) $("key").value = saved;
+
+    var today = new Date();
+    $("date").value = isoDate(today);
+    $("date").addEventListener("change", function () { loadStaff(); loadDay(); });
+    $("key").addEventListener("blur", loadDay);
+    $("send").addEventListener("click", submit);
+    $("time").addEventListener("keydown", function (e) { if (e.key === "Enter") submit(); });
+
+    get(ENDPOINT + "?action=services").then(function (out) {
+      renderServices(out.services || []);
+    }).catch(function () { $("services").innerHTML = '<span class="hint">مش قادر أحمّل الخدمات</span>'; });
+
+    loadStaff();
+    loadDay();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+</script>
+</body>
+</html>
