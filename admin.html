@@ -111,21 +111,6 @@
     <p class="hint" id="total">الإجمالي: —</p>
   </div>
 
-  <div class="card" id="depositCard">
-    <label for="shot">صورة العربون لحجز محفوظ</label>
-    <div class="row">
-      <div>
-        <label for="shotCode">كود الحجز</label>
-        <input id="shotCode" type="text" placeholder="AO1000" autocomplete="off">
-      </div>
-      <div>
-        <label for="shot">صورة الإيصال</label>
-        <input id="shot" type="file" accept="image/*" style="padding:10px">
-      </div>
-    </div>
-    <div id="shotMsg" class="hint">صوّر الإيصال أو اختار صورة من الجاليري — بتترفع على درايف وبيتحط لينكها في صف الحجز.</div>
-  </div>
-
   <div class="card">
     <label style="display:flex;gap:8px;align-items:center;margin:0">
       <input id="force" type="checkbox" style="width:auto">
@@ -202,7 +187,7 @@
     }).catch(function () {});
   }
 
-  function shotMsg(text) { $("shotMsg").textContent = text; }
+  function shotMsg(text) { var el = $("shotMsg"); if (el) el.textContent = text; }
 
   function compress(file) {
     return new Promise(function (resolve, reject) {
@@ -229,7 +214,7 @@
 
   function uploadShot(file, codeOverride, done) {
     var key = $("key").value.trim();
-    var code = String(codeOverride || $("shotCode").value || "").trim().toUpperCase();
+    var code = String(codeOverride || ($("shotCode") ? $("shotCode").value : "") || "").trim().toUpperCase();
     if (!key) { shotMsg("اكتب مفتاح الإدارة الأول."); if (done) done(false); return; }
     if (!code) { shotMsg("اكتب كود الحجز اللي الصورة بتاعته."); if (done) done(false); return; }
     shotMsg("بيرفع الصورة…");
@@ -360,7 +345,6 @@
         return;
       }
       var savedCode = out.code || "";
-      $("shotCode").value = savedCode;
       try { localStorage.setItem("naildit_last_code", savedCode); } catch (e) {}
       show("ok", (out.duplicate ? "الحجز ده كان متسجل قبل كده.<br>" : "تم الحجز ✔<br>")
         + "الاسم: " + (data.name || "") + "<br>"
@@ -368,20 +352,13 @@
         + "البنت: " + (data.tech || "أي حد") + "<br>"
         + "الكود: <span class='code'>" + savedCode + "</span><br>"
         + "<span class='hint'>الصف في تاب " + out.sheet + ": " + out.row + "</span>"
-        + "<div id='autoMsg' class='hint' style='margin-top:10px'></div>"
-        + "<button id='depBtn' class='primary' style='margin-top:10px;background:#2b2b2b'>ارفع صورة العربون للكود " + savedCode + "</button>");
-      var depBtn = $("depBtn");
-      if (depBtn) depBtn.addEventListener("click", function () {
-        $("shotCode").value = savedCode;
-        $("depositCard").scrollIntoView({ behavior: "smooth", block: "center" });
-        setTimeout(function () { $("shot").click(); }, 350);
-      });
+        + "<div id='autoMsg' class='hint' style='margin-top:10px'></div>");
       if (pendingPhoto) {
         var am = $("autoMsg");
         if (am) am.textContent = "بيرفع صورة العربون…";
         uploadShot(pendingPhoto, savedCode, function (ok) {
           var el = $("autoMsg");
-          if (el) el.textContent = ok ? "صورة العربون اترفعت ✔ واللينك بقى في صف الحجز." : "مقدرتش أرفع الصورة — دوس الزرار تحت.";
+          if (el) el.textContent = ok ? "صورة العربون اترفعت ✔ واللينك بقى في صف الحجز." : "مقدرتش أرفع الصورة — جرّب تحفظ الحجز تاني بالصورة.";
         });
         $("photoInline").value = "";
       }
@@ -428,11 +405,6 @@
     $("date").value = isoDate(today);
     $("date").addEventListener("change", function () { loadStaff(); loadDay(); });
     $("key").addEventListener("blur", loadDay);
-    $("shot").addEventListener("change", function () {
-      var f = this.files && this.files[0];
-      if (f) uploadShot(f);
-    });
-    try { var lastCode = localStorage.getItem("naildit_last_code"); if (lastCode) $("shotCode").value = lastCode; } catch (e) {}
     $("send").addEventListener("click", submit);
     $("time").addEventListener("keydown", function (e) { if (e.key === "Enter") submit(); });
 
