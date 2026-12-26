@@ -25,6 +25,7 @@
   input[type=text], input[type=tel], input[type=date], input[type=time], input[type=number], input[type=password], select {
     width:100%; padding:14px 14px; min-height:52px; border:1px solid var(--line); border-radius:12px; font-size:17px; background:#fff; color:var(--ink);
   }
+  .ghead { margin-top:12px; padding:6px 8px; background:#f3e3e1; color:#7A3F47; font-weight:700; border-radius:8px; font-size:15px; }
   .brow { padding:10px 4px; border-bottom:1px solid var(--line); font-size:16px; }
   .brow:last-child { border-bottom:0; }
   .row { display:flex; gap:10px; flex-wrap:wrap; }
@@ -64,6 +65,11 @@
         <input id="to" type="text" placeholder="6:00 PM — لو فاضي يقفل ميعاده بس" autocomplete="off">
       </div>
     </div>
+    <div id="dayBox" style="margin-top:14px">
+      <label style="margin-top:0">حجوزات اليوم</label>
+      <div id="dayList"><p class="hint">اكتب المفتاح عشان تشوف حجوزات اليوم</p></div>
+    </div>
+
     <div class="row">
       <div>
         <label for="name">اسم العميلة</label>
@@ -80,19 +86,13 @@
         <select id="tech"><option value="">أي حد</option></select>
       </div>
       <div>
-        <label for="payment">طريقة الدفع</label>
-        <select id="payment">
-          <option value="">—</option>
-          <option value="Cash">Cash</option>
-          <option value="Transfer">Transfer</option>
-          <option value="InstaPay">InstaPay</option>
-        </select>
-      </div>
-      <div>
         <label for="deposit">ديبوزيت (اختياري)</label>
         <input id="deposit" type="number" min="0" step="10" placeholder="0">
       </div>
     </div>
+    <label for="photoInline" style="margin-top:14px">صورة العربون (لو العميل حوّل أو دفع)</label>
+    <input id="photoInline" type="file" accept="image/*" style="width:100%;padding:12px;background:#fff;border:1px solid var(--line);border-radius:12px;font-size:15px">
+    <p class="hint">اختار الصورة من الكاميرا أو من الجاليري — بتترفع لوحدها أول ما تحفظ الحجز.</p>
   </div>
 
   <div class="card">
@@ -101,13 +101,8 @@
     <p class="hint" id="total">الإجمالي: —</p>
   </div>
 
-  <div class="card">
-    <label>حجوزات اليوم</label>
-    <div id="dayList"><p class="hint">اكتب المفتاح عشان تشوف حجوزات اليوم</p></div>
-  </div>
-
-  <div class="card">
-    <label for="shot">صورة الديبوزيت (اختياري)</label>
+  <div class="card" id="depositCard">
+    <label for="shot">صورة العربون لحجز محفوظ</label>
     <div class="row">
       <div>
         <label for="shotCode">كود الحجز</label>
@@ -222,11 +217,11 @@
     });
   }
 
-  function uploadShot(file) {
+  function uploadShot(file, codeOverride, done) {
     var key = $("key").value.trim();
-    var code = $("shotCode").value.trim().toUpperCase();
-    if (!key) { shotMsg("اكتب مفتاح الإدارة الأول."); return; }
-    if (!code) { shotMsg("اكتب كود الحجز اللي الصورة بتاعته."); return; }
+    var code = String(codeOverride || $("shotCode").value || "").trim().toUpperCase();
+    if (!key) { shotMsg("اكتب مفتاح الإدارة الأول."); if (done) done(false); return; }
+    if (!code) { shotMsg("اكتب كود الحجز اللي الصورة بتاعته."); if (done) done(false); return; }
     shotMsg("بيرفع الصورة…");
     compress(file).then(function (b64) {
       return fetch(ENDPOINT, {
@@ -236,10 +231,11 @@
         redirect: "follow"
       }).then(function (r) { return r.json(); });
     }).then(function (out) {
-      if (out && out.ok) { shotMsg("اترفعت ✔ اللينك بقى في صف الحجز " + code + "."); return; }
+      if (out && out.ok) { shotMsg("اترفعت ✔ اللينك بقى في صف الحجز " + code + "."); if (done) done(true); return; }
       var map = { auth: "المفتاح غلط.", not_found: "مفيش حجز بالكود ده.", too_big: "الصورة كبيرة — جرّب صورة تانية.", no_image: "الملف مش صورة." };
       shotMsg(map[(out && out.error) || ""] || "مش قادر أرفع الصورة — جرّب تاني.");
-    }).catch(function () { shotMsg("مش قادر أرفع الصورة — جرّب تاني."); });
+      if (done) done(false);
+    }).catch(function () { shotMsg("مش قادر أرفع الصورة — جرّب تاني."); if (done) done(false); });
   }
 
   function pretty12(t) {
@@ -264,12 +260,25 @@
         }
         var list = out.bookings || [];
         if (!list.length) { box.innerHTML = '<p class="hint">مفيش حجوزات في اليوم ده</p>'; return; }
-        box.innerHTML = list.map(function (b) {
-          var who = b.client || "—";
-          return '<div class="brow"><b>' + pretty12(b.time) + '</b> · ' + who
-            + (b.tech ? ' · ' + b.tech : '')
-            + (b.services ? '<br><span class="hint">' + b.services + '</span>' : '')
-            + '</div>';
+        var groups = {};
+        list.forEach(function (b) {
+          var g = (b.tech || "بدون بنت");
+          if (!groups[g]) groups[g] = [];
+          groups[g].push(b);
+        });
+        var names = Object.keys(groups).sort();
+        box.innerHTML = names.map(function (g) {
+          var rows = groups[g].sort(function (a, b) { return String(a.time).localeCompare(String(b.time)); });
+          var head = '<div class="ghead">' + g + '</div>';
+          var body = rows.map(function (b) {
+            var range = String(b.notes || "").match(/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/);
+            var when = range ? (pretty12(range[1]) + " – " + pretty12(range[2])) : pretty12(b.time);
+            var who = b.client || "—";
+            return '<div class="brow"><b>' + when + '</b> · ' + who
+              + (b.services ? '<br><span class="hint">' + b.services + '</span>' : '')
+              + '</div>';
+          }).join("");
+          return head + body;
         }).join("");
       })
       .catch(function () { box.innerHTML = '<p class="hint">مش قادر أجيب الحجوزات</p>'; });
@@ -310,7 +319,6 @@
       phone: $("phone").value.trim(),
       services: chosen(),
       tech: $("tech").value,
-      payment: $("payment").value,
       deposit: Number($("deposit").value) || 0,
       force: $("force").checked ? 1 : 0
     };
@@ -320,6 +328,7 @@
     if (!data.services.length) { show("err", errText("service")); return; }
 
     var btn = $("send");
+    var pendingPhoto = ($("photoInline").files && $("photoInline").files[0]) || null;
     btn.disabled = true;
     show("ok", "بيتسجل…");
     fetch(ENDPOINT, {
@@ -339,13 +348,32 @@
         show("err", errText(code));
         return;
       }
-      $("shotCode").value = out.code || "";
+      var savedCode = out.code || "";
+      $("shotCode").value = savedCode;
+      try { localStorage.setItem("naildit_last_code", savedCode); } catch (e) {}
       show("ok", (out.duplicate ? "الحجز ده كان متسجل قبل كده.<br>" : "تم الحجز ✔<br>")
         + "الاسم: " + (data.name || "") + "<br>"
         + "الميعاد: " + pretty12(data.time) + (data.to ? " – " + pretty12(data.to) : "") + "<br>"
         + "البنت: " + (data.tech || "أي حد") + "<br>"
-        + "الكود: <span class='code'>" + out.code + "</span><br>"
-        + "<span class='hint'>الصف في تاب " + out.sheet + ": " + out.row + "</span>");
+        + "الكود: <span class='code'>" + savedCode + "</span><br>"
+        + "<span class='hint'>الصف في تاب " + out.sheet + ": " + out.row + "</span>"
+        + "<div id='autoMsg' class='hint' style='margin-top:10px'></div>"
+        + "<button id='depBtn' class='primary' style='margin-top:10px;background:#2b2b2b'>ارفع صورة العربون للكود " + savedCode + "</button>");
+      var depBtn = $("depBtn");
+      if (depBtn) depBtn.addEventListener("click", function () {
+        $("shotCode").value = savedCode;
+        $("depositCard").scrollIntoView({ behavior: "smooth", block: "center" });
+        setTimeout(function () { $("shot").click(); }, 350);
+      });
+      if (pendingPhoto) {
+        var am = $("autoMsg");
+        if (am) am.textContent = "بيرفع صورة العربون…";
+        uploadShot(pendingPhoto, savedCode, function (ok) {
+          var el = $("autoMsg");
+          if (el) el.textContent = ok ? "صورة العربون اترفعت ✔ واللينك بقى في صف الحجز." : "مقدرتش أرفع الصورة — دوس الزرار تحت.";
+        });
+        $("photoInline").value = "";
+      }
       $("name").value = ""; $("phone").value = ""; $("time").value = "";
       $("deposit").value = ""; $("force").checked = false;
       Array.prototype.slice.call(document.querySelectorAll("#services input:checked")).forEach(function (c) { c.checked = false; });
@@ -393,6 +421,7 @@
       var f = this.files && this.files[0];
       if (f) uploadShot(f);
     });
+    try { var lastCode = localStorage.getItem("naildit_last_code"); if (lastCode) $("shotCode").value = lastCode; } catch (e) {}
     $("send").addEventListener("click", submit);
     $("time").addEventListener("keydown", function (e) { if (e.key === "Enter") submit(); });
 
