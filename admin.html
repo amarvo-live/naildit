@@ -86,6 +86,16 @@
         <select id="tech"><option value="">أي حد</option></select>
       </div>
       <div>
+        <label for="payment">طريقة الدفع (اختياري)</label>
+        <select id="payment">
+          <option value="">—</option>
+          <option value="Cash">Cash</option>
+          <option value="Transfer">Transfer</option>
+          <option value="InstaPay">InstaPay</option>
+          <option value="مش عارفة لسه">مش عارفة لسه</option>
+        </select>
+      </div>
+      <div>
         <label for="deposit">ديبوزيت (اختياري)</label>
         <input id="deposit" type="number" min="0" step="10" placeholder="0">
       </div>
@@ -319,6 +329,7 @@
       phone: $("phone").value.trim(),
       services: chosen(),
       tech: $("tech").value,
+      payment: $("payment").value,
       deposit: Number($("deposit").value) || 0,
       force: $("force").checked ? 1 : 0
     };
