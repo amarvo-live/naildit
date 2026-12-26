@@ -567,9 +567,6 @@
       if (isNaN(picked.getTime()) || picked < today) {
         setError("date", "Pick today or a later day");
         ok = false;
-      } else if (picked.getDay() === 0) {
-        setError("date", "We are closed on Sunday. Please pick another day.");
-        ok = false;
       }
     }
 

@@ -16,7 +16,7 @@ window.SALON = {
 
   /* ---- خانات مستنية القيمة من عمرو ---- */
   address: "Maadi, Cairo",   // العنوان
-  hours: "Slots at 1:00, 2:30, 4:00, 5:30 and 7:00 PM · Closed Sunday",   // المواعيد
+  hours: "Slots at 1:00, 2:30, 4:00, 5:30, 7:00 and 8:30 PM · Open every day",   // المواعيد
   phoneNote: "", // سطر صغير تحت زرار واتساب (اختياري)
 
   /* ---- الفورم ---- */
