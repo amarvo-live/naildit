@@ -87,7 +87,7 @@
   /* ================= الفورم ================= */
 
   var form, doneBox, statusEl, timeSelect, dateInput, nameInput, phoneInput,
-      servicePicker, paymentPicker, totalRow, totalValue, totalDuration, totalNote;
+      servicePicker, paymentPicker, totalRow, totalValue, totalDuration, totalNote, techSelect;
 
   // آخر حجز اتعمل في الصفحة دي — عشان نعلّم الميعاد في الجدول ونرجّع الفورم جاهز
   var lastBooked = null;
@@ -420,6 +420,50 @@
     return base + (base.indexOf("?") === -1 ? "?" : "&") + params;
   }
 
+  // البنات المتاحين في اليوم (والمشغولة في الميعاد المختار بتتعلم)
+  function refreshTech() {
+    if (!techSelect) return;
+    var prev = techSelect.value;
+    var date = dateInput ? dateInput.value : "";
+    var time = timeSelect ? timeSelect.value : "";
+
+    function fill(list, busy) {
+      techSelect.innerHTML = "";
+      var any = document.createElement("option");
+      any.value = "";
+      any.textContent = "Any \u2014 \u0623\u064a \u062d\u062f";
+      techSelect.appendChild(any);
+      (list || []).forEach(function (name) {
+        var busyNow = (busy || []).indexOf(String(name).toLowerCase()) !== -1;
+        var o = document.createElement("option");
+        o.value = name;
+        o.textContent = prettyStaff(name) + (busyNow ? " \u2014 busy" : "");
+        o.disabled = busyNow;
+        techSelect.appendChild(o);
+      });
+      if (prev) {
+        var keep = false;
+        for (var i = 0; i < techSelect.options.length; i++) {
+          if (techSelect.options[i].value === prev && !techSelect.options[i].disabled) { keep = true; break; }
+        }
+        techSelect.value = keep ? prev : "";
+      }
+    }
+
+    if (!cfg.bookingEndpoint || !date) { fill([], []); return; }
+
+    fetch(endpointUrl("action=staff&date=" + encodeURIComponent(date)
+                      + (time ? "&time=" + encodeURIComponent(time) : "")
+                      + "&_=" + Date.now()),
+          { method: "GET", redirect: "follow", cache: "no-store" })
+      .then(function (res) { return res.json(); })
+      .then(function (out) {
+        if (!out || !out.ok) throw new Error("staff");
+        fill(out.staff || [], out.busy || []);
+      })
+      .catch(function () { fill([], []); });
+  }
+
   // المواعيد: من الشيت لو الفورم متوصل، وإلا من الإعدادات
   function refreshSlots() {
     if (!timeSelect) return;
@@ -474,12 +518,14 @@
           timeSelect.appendChild(o);
         });
         if (prev && slots.indexOf(prev) !== -1) timeSelect.value = prev;
+        refreshTech();
       })
       .catch(function () {
         // لو الشيت مش راضي يرد، منقفلش الفورم: المواعيد الثابتة وبس
         reset("Select", false);
         buildSlots();
         if (prev) timeSelect.value = prev;
+        refreshTech();
       });
   }
 
@@ -949,6 +995,7 @@
     statusEl = $(".form-status", form);
     timeSelect = $("#f-time");
     dateInput = $("#f-date");
+    techSelect = $("#f-tech");
     nameInput = $("#f-name");
     phoneInput = $("#f-phone");
     servicePicker = $("#servicePicker");
@@ -985,6 +1032,7 @@
         payment: selectedPayment(),
         date: dateInput.value,
         time: timeSelect.value,
+        tech: techSelect ? techSelect.value : "",
         hp: (document.getElementById("f-hp") || {}).value || "",
         source: "website"
       };
@@ -1035,6 +1083,7 @@
     }
 
     if (dateInput) dateInput.addEventListener("change", refreshSlots);
+    if (timeSelect) timeSelect.addEventListener("change", refreshTech);
 
     var again = $("#doneAgain");
     if (again) {
