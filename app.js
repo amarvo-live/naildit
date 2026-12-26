@@ -123,23 +123,6 @@
       });
     }
 
-    if (paymentPicker) {
-      paymentPicker.innerHTML = "";
-      (cfg.payments || []).forEach(function (p) {
-        var label = document.createElement("label");
-        label.className = "chip";
-        var input = document.createElement("input");
-        input.type = "radio";
-        input.name = "payment";
-        input.value = p;
-        var face = document.createElement("span");
-        face.className = "chip-face";
-        face.textContent = p;
-        label.appendChild(input);
-        label.appendChild(face);
-        paymentPicker.appendChild(label);
-      });
-    }
   }
 
   // الخدمات بتيجي من تاب Services في الشيت (?action=services).
@@ -271,11 +254,6 @@
   function selectedServices() {
     if (!servicePicker) return [];
     return $$('input[name="services"]:checked', servicePicker).map(function (i) { return i.value; });
-  }
-
-  function selectedPayment() {
-    var el = paymentPicker ? $('input[name="payment"]:checked', paymentPicker) : null;
-    return el ? el.value : "";
   }
 
   function servicesTotal(names) {
@@ -594,11 +572,6 @@
       ok = false;
     }
 
-    if (!data.payment) {
-      setError("payment", "Pick a payment method");
-      ok = false;
-    }
-
     if (data.deposit && Number(data.deposit) > 0 && data.total && Number(data.deposit) > Number(data.total)) {
       setError("deposit", "Deposit can't be more than the booking total (EGP " + data.total + ")");
       ok = false;
@@ -650,7 +623,6 @@
       + "&services=" + encodeURIComponent((data.services || []).join(","))
       + "&total=" + encodeURIComponent(data.total || 0)
       + "&deposit=" + encodeURIComponent(data.deposit || 0)
-      + "&payment=" + encodeURIComponent(data.payment || "")
       + "&day=" + encodeURIComponent(data.date || "")
       + "&time=" + encodeURIComponent(data.time || "")
       + "&hp=";
@@ -731,7 +703,6 @@
     ];
     if (data.services.indexOf("Design") !== -1) lines.push("Design: extra, priced by design");
     if (data.total) lines.push("Total from: EGP " + data.total + " (without design)");
-    if (data.payment) lines.push("Payment: " + data.payment);
     var dep = depositData();
     if (!data.deposit || Number(data.deposit) <= 0) {
       lines.push("Deposit: none");
@@ -766,7 +737,6 @@
       ["Mobile", data.phone]
     ];
     if (data.total) rows.push(["Total from", "EGP " + data.total]);
-    if (data.payment) rows.push(["Payment", data.payment]);
     var dep = depositData();
     var doneDep = document.getElementById("doneDeposit");
     var wantsDeposit = !!(data.deposit && Number(data.deposit) > 0);
@@ -1029,7 +999,6 @@
         services: services,
         total: servicesTotal(services).sum,
         deposit: depositChosen() ? depositAmountValue() : 0,
-        payment: selectedPayment(),
         date: dateInput.value,
         time: timeSelect.value,
         tech: techSelect ? techSelect.value : "",
@@ -1129,7 +1098,7 @@
       list.innerHTML = "";
       if (!bookings.length) {
         status.className = "form-status";
-        status.textContent = "No booking with that code and number. Check the 6-character code and your number, or the slot may have been released.";
+        status.textContent = "No booking with that code and number. Check the booking code and your number, or the slot may have been released.";
         return;
       }
       status.className = "form-status";
@@ -1155,10 +1124,10 @@
         li.appendChild(service);
         li.appendChild(staff);
 
-        if (b.payment) {
+        if (b.total) {
           var pay = document.createElement("span");
           pay.className = "bi-pay";
-          pay.textContent = "Payment: " + b.payment + (b.total ? " · Total from EGP " + b.total : "");
+          pay.textContent = "Total from EGP " + b.total;
           li.appendChild(pay);
         }
 
@@ -1190,7 +1159,7 @@
 
       var bad = false;
       if (!/^[A-Z0-9]{6}$/.test(code)) {
-        if (codeErr) codeErr.textContent = "The code is 6 letters or digits, like K7M2QX";
+        if (codeErr) codeErr.textContent = "The code looks like AO1000";
         if (codeField) codeField.classList.add("has-error");
         bad = true;
       }
