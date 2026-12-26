@@ -123,6 +123,25 @@
       });
     }
 
+    if (paymentPicker) {
+      paymentPicker.innerHTML = "";
+      var payOpts = (cfg.payments || []).slice();
+      if (payOpts.indexOf("مش عارفة لسه") === -1) payOpts.push("مش عارفة لسه");
+      payOpts.forEach(function (p) {
+        var label = document.createElement("label");
+        label.className = "chip";
+        var input = document.createElement("input");
+        input.type = "radio";
+        input.name = "payment";
+        input.value = p;
+        var face = document.createElement("span");
+        face.className = "chip-face";
+        face.textContent = p;
+        label.appendChild(input);
+        label.appendChild(face);
+        paymentPicker.appendChild(label);
+      });
+    }
   }
 
   // الخدمات بتيجي من تاب Services في الشيت (?action=services).
@@ -249,6 +268,11 @@
       }
       host.appendChild(wrap);
     });
+  }
+
+  function selectedPayment() {
+    var el = paymentPicker ? $('input[name="payment"]:checked', paymentPicker) : null;
+    return el ? el.value : "";
   }
 
   function selectedServices() {
@@ -623,6 +647,7 @@
       + "&services=" + encodeURIComponent((data.services || []).join(","))
       + "&total=" + encodeURIComponent(data.total || 0)
       + "&deposit=" + encodeURIComponent(data.deposit || 0)
+      + "&payment=" + encodeURIComponent(data.payment || "")
       + "&day=" + encodeURIComponent(data.date || "")
       + "&time=" + encodeURIComponent(data.time || "")
       + "&hp=";
@@ -703,6 +728,7 @@
     ];
     if (data.services.indexOf("Design") !== -1) lines.push("Design: extra, priced by design");
     if (data.total) lines.push("Total from: EGP " + data.total + " (without design)");
+    if (data.payment) lines.push("Payment: " + data.payment);
     var dep = depositData();
     if (!data.deposit || Number(data.deposit) <= 0) {
       lines.push("Deposit: none");
@@ -737,6 +763,7 @@
       ["Mobile", data.phone]
     ];
     if (data.total) rows.push(["Total from", "EGP " + data.total]);
+    if (data.payment) rows.push(["Payment", data.payment]);
     var dep = depositData();
     var doneDep = document.getElementById("doneDeposit");
     var wantsDeposit = !!(data.deposit && Number(data.deposit) > 0);
@@ -1002,6 +1029,7 @@
         date: dateInput.value,
         time: timeSelect.value,
         tech: techSelect ? techSelect.value : "",
+        payment: selectedPayment(),
         hp: (document.getElementById("f-hp") || {}).value || "",
         source: "website"
       };
@@ -1124,10 +1152,10 @@
         li.appendChild(service);
         li.appendChild(staff);
 
-        if (b.total) {
+        if (b.payment || b.total) {
           var pay = document.createElement("span");
           pay.className = "bi-pay";
-          pay.textContent = "Total from EGP " + b.total;
+          pay.textContent = (b.payment ? "Payment: " + b.payment : "") + (b.payment && b.total ? " · " : "") + (b.total ? "Total from EGP " + b.total : "");
           li.appendChild(pay);
         }
 
