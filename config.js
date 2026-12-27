@@ -105,9 +105,6 @@ window.SALON = {
     { name: "Fake nails + Pedicure", price: 450, min: 105, colorOnly: true, group: "Sets",
       includes: "Full set plus a pedicure",
       extra: "Design and gel polish on toes are charged extra" },
-    { name: "Pedicure + Gel polish", price: 300, min: 90, colorOnly: true, group: "Sets",
-      includes: "Pedicure plus gel polish on hands",
-      extra: "Design is charged extra" },
     { name: "Treatment + Gel", price: 600, min: 120, colorOnly: true, group: "Sets",
       includes: "Repair treatment plus gel polish",
       extra: "Design is charged extra" },
@@ -119,6 +116,9 @@ window.SALON = {
 
   // خدمات بتتحجز على واتساب بس (مش على الشبكة)
   whatsappOnly: [],
+
+  // خدمات موجودة في تاب Services بس مش بتتعرض على الموقع خالص
+  hiddenServices: ["Pedicure + Gel polish"],
 
   // طرق الدفع اللي تظهر في الفورم
   payments: ["Cash", "InstaPay", "Visa"],
