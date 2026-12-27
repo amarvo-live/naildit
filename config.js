@@ -40,35 +40,35 @@ window.SALON = {
     // الأسعار من تقفيلات الشيت الحقيقي (نوفمبر + ديسمبر 2026): السعر الأكثر تكراراً لكل خدمة.
     // includes: اللي داخل في السعر. extra: اللي بيتحاسب زيادة.
     // group: اسم المجموعة اللي الكارت بيتعرض تحتها.
-    { name: "Fake nails", price: 350, min: 60, colorOnly: true, group: "Nails",
+    { name: "Fake nails", core: true, price: 350, min: 60, colorOnly: true, group: "Nails",
       includes: "Full set, one colour",
       extra: "Design, French tips, charms and extra length are charged extra" },
-    { name: "Refill", price: 450, min: 90, colorOnly: true, group: "Nails",
+    { name: "Refill", core: true, price: 450, min: 90, colorOnly: true, group: "Nails",
       includes: "Refill of an existing set, one colour",
       extra: "Design, French tips and charms are charged extra" },
-    { name: "Hard gel", price: 500, min: 120, colorOnly: true, group: "Nails",
+    { name: "Hard gel", core: true, price: 500, min: 120, colorOnly: true, group: "Nails",
       includes: "Hard gel overlay, one colour",
       extra: "Design, French tips and extra length are charged extra" },
-    { name: "Gel polish", price: 350, min: 90, colorOnly: true, group: "Nails",
+    { name: "Gel polish", core: true, price: 350, min: 90, colorOnly: true, group: "Nails",
       includes: "Gel polish on natural nails, one colour",
       extra: "Design, French tips and removing an old set are charged extra" },
     { name: "Design", price: null, min: 30, noPrice: true, group: "Nails",
       includes: "Hand-painted art, per nail or per set",
       extra: "Price depends on the design and is agreed before we start" },
 
-    { name: "Pedicure Classic", price: 150, min: 45, colorOnly: true, group: "Feet",
+    { name: "Pedicure Classic", core: true, price: 150, min: 45, colorOnly: true, group: "Feet",
       includes: "Shaping, cuticles and one colour",
       extra: "Gel polish and callus work are charged extra" },
-    { name: "Pedicure VIP", price: 400, min: 60, group: "Feet" },
-    { name: "Pedicure Hand", price: 150, min: 30, group: "Feet" },
-    { name: "Gel feet", price: 150, min: 60, colorOnly: true, group: "Feet",
+    { name: "Pedicure VIP", core: true, price: 400, min: 60, group: "Feet" },
+    { name: "Pedicure Hand", core: true, price: 150, min: 30, group: "Feet" },
+    { name: "Gel feet", core: true, price: 150, min: 60, colorOnly: true, group: "Feet",
       includes: "Gel polish on toes, one colour",
       extra: "French tips, design and removal are charged extra" },
 
     { name: "Treatment", price: 450, min: 60, colorOnly: true, group: "Care",
       includes: "Repair treatment on your natural nails",
       extra: "Extra products and add-on treatments are charged extra" },
-    { name: "Removal", price: 100, min: 30, group: "Care",
+    { name: "Removal", core: true, price: 100, min: 30, group: "Care",
       includes: "Soak-off of gel or hard gel done at the studio",
       extra: "Removing work done elsewhere and removing design are charged extra" },
     { name: "Brow Lamination", price: null, min: 60, noPrice: true, group: "Care",
@@ -146,3 +146,4 @@ window.SALON = {
     "gehad": "Gehad"
   }
 };
+
