@@ -28,6 +28,18 @@
   .ghead { margin-top:12px; padding:6px 8px; background:#f3e3e1; color:#7A3F47; font-weight:700; border-radius:8px; font-size:15px; }
   .brow { padding:10px 4px; border-bottom:1px solid var(--line); font-size:16px; }
   .brow:last-child { border-bottom:0; }
+  #dayNotes:empty { display:none; }
+  .dnote { margin-top:10px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; font-size:14px; }
+  .dnote.off { background:#fdecea; border-color:#e7b3ad; color:#7A2E22; font-weight:700; }
+  .dnote .t { font-weight:700; margin-bottom:6px; color:#7A3F47; }
+  .dstaff { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 8px; }
+  .dstaff span { padding:3px 8px; border-radius:999px; font-size:13px; border:1px solid var(--line); }
+  .dstaff .gone { background:#f3f3f3; color:#999; text-decoration:line-through; }
+  .dslots { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .dslots b { padding:3px 8px; border-radius:8px; font-size:13px; background:#eef7f9; font-weight:600; }
+  .dslots b.full { background:#f3e3e1; color:#7A3F47; }
+  .dnotes { margin:8px 0 0; padding-inline-start:18px; }
+  .dnotes li { margin:2px 0; }
   .row { display:flex; gap:10px; flex-wrap:wrap; }
   .row > div { flex:1 1 160px; }
   .services { display:grid; grid-template-columns:1fr 1fr; gap:6px 12px; max-height:260px; overflow:auto; padding:6px 2px; }
@@ -84,6 +96,7 @@ src="https://www.facebook.com/tr?id=1086726161103510&ev=PageView&noscript=1"
     </div>
     <div id="dayBox" style="margin-top:14px">
       <label style="margin-top:0">حجوزات اليوم</label>
+      <div id="dayNotes"></div>
       <div id="dayList"><p class="hint">اكتب المفتاح عشان تشوف حجوزات اليوم</p></div>
     </div>
 
@@ -259,10 +272,33 @@ src="https://www.facebook.com/tr?id=1086726161103510&ev=PageView&noscript=1"
     return hh + ":" + m + " " + ap;
   }
 
+  function renderNotes(s) {
+    var box = $("dayNotes");
+    if (!box) return;
+    if (!s) { box.innerHTML = ""; return; }
+    var html = '<div class="dnote' + (s.dayOff ? ' off' : '') + '">';
+    if (s.dayOff) html += '<div class="t">\u26a0\ufe0f اليوم أجازة — ' + (s.offReason || '') + '</div>';
+    html += '<div class="t">حجوزات اليوم: ' + (s.total || 0) + '</div>';
+    html += '<div class="dstaff">' + (s.staff || []).map(function (x) {
+      return '<span class="' + (x.off ? 'gone' : '') + '"' + (x.colour && !x.off ? ' style="background:' + x.colour + '"' : '') + '>'
+        + x.name + (x.off ? ' (أجازة)' : ' · ' + x.count) + '</span>';
+    }).join("") + '</div>';
+    if ((s.slots || []).length) {
+      html += '<div class="dslots">' + s.slots.map(function (x) {
+        return '<b class="' + (x.free > 0 ? '' : 'full') + '">' + x.time + (x.free > 0 ? ' · فاضي ' + x.free : ' · كامل') + '</b>';
+      }).join("") + '</div>';
+    }
+    if ((s.notes || []).length) {
+      html += '<ul class="dnotes">' + s.notes.map(function (n) { return '<li>' + n + '</li>'; }).join("") + '</ul>';
+    }
+    html += '</div>';
+    box.innerHTML = html;
+  }
+
   function loadDay() {
     var date = $("date").value, key = $("key").value.trim();
     var box = $("dayList");
-    if (!date || !key) { box.innerHTML = '<p class="hint">اكتب المفتاح عشان تشوف حجوزات اليوم</p>'; return; }
+    if (!date || !key) { box.innerHTML = '<p class="hint">اكتب المفتاح عشان تشوف حجوزات اليوم</p>'; var nb = $("dayNotes"); if (nb) nb.innerHTML = ""; return; }
     box.innerHTML = '<p class="hint">بيحمّل…</p>';
     get(ENDPOINT + "?action=admin_day&date=" + encodeURIComponent(date) + "&key=" + encodeURIComponent(key))
       .then(function (out) {
@@ -270,6 +306,7 @@ src="https://www.facebook.com/tr?id=1086726161103510&ev=PageView&noscript=1"
           box.innerHTML = '<p class="hint">' + ((out && out.error === "auth") ? "المفتاح غلط" : "مش قادر أجيب الحجوزات") + "</p>";
           return;
         }
+        renderNotes(out.summary);
         var list = out.bookings || [];
         if (!list.length) { box.innerHTML = '<p class="hint">مفيش حجوزات في اليوم ده</p>'; return; }
         var groups = {};
