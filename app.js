@@ -629,6 +629,26 @@
     return out;
   }
 
+  // ---- مصدر الزيارة (كامبين/إعلان) ----
+  // بنقرا utm_source/utm_medium/utm_campaign/fbclid من اللينك وبنحفظهم، فيفضلوا
+  // مع الزيارة لحد ما العميلة تحجز حتى لو عملت refresh أو رجعت تاني.
+  function readSource() {
+    var found = {};
+    try {
+      var q = new URLSearchParams(location.search || "");
+      ["utm_source", "utm_medium", "utm_campaign", "fbclid"].forEach(function (k) {
+        var v = q.get(k);
+        if (v) found[k] = String(v).slice(0, 80);
+      });
+    } catch (e) {}
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem("naildit_src") || "{}") || {}; } catch (e2) { saved = {}; }
+    for (var k2 in found) saved[k2] = found[k2];
+    try { if (Object.keys(saved).length) localStorage.setItem("naildit_src", JSON.stringify(saved)); } catch (e3) {}
+    return saved;
+  }
+  var SRC = readSource();
+
   function postBooking(data) {
     return fetch(cfg.bookingEndpoint, {
       method: "POST",
@@ -650,6 +670,10 @@
       + "&payment=" + encodeURIComponent(data.payment || "")
       + "&day=" + encodeURIComponent(data.date || "")
       + "&time=" + encodeURIComponent(data.time || "")
+      + "&usrc=" + encodeURIComponent((data.src || {}).utm_source || "")
+      + "&umed=" + encodeURIComponent((data.src || {}).utm_medium || "")
+      + "&ucmp=" + encodeURIComponent((data.src || {}).utm_campaign || "")
+      + "&fbclid=" + encodeURIComponent((data.src || {}).fbclid || "")
       + "&hp=";
     var b = base || cfg.bookingEndpoint || "";
     return b + (b.indexOf("?") === -1 ? "?" : "&") + qs;
@@ -1045,7 +1069,8 @@
         tech: techSelect ? techSelect.value : "",
         payment: selectedPayment(),
         hp: (document.getElementById("f-hp") || {}).value || "",
-        source: "website"
+        source: "website",
+        src: SRC
       };
 
       if (!validate(data)) {
