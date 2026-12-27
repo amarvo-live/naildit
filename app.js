@@ -157,6 +157,7 @@
         (cfg.services || []).forEach(function (s) { local[s.name] = s; });
         cfg.services = (cfg.services || []).slice();
         out.services.forEach(function (s) {
+          if ((cfg.hiddenServices || []).indexOf(s.name) !== -1) return;
           var price = (s.price === null || s.price === undefined) ? null : Number(s.price);
           var min = Number(s.min) || 0;
           var online = s.online !== false;
