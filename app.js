@@ -515,10 +515,12 @@
     refreshTech();
   }
 
-  function renderTimes(list) {
+  function renderTimes(list, keepVal) {
     var box = $("#timeChips");
     if (!box) return;
-    var prev = timeSelect ? timeSelect.value : "";
+    var prev = (keepVal === undefined || keepVal === null)
+      ? (timeSelect ? timeSelect.value : "")
+      : keepVal;
     var keep = false;
     box.innerHTML = "";
     var date = dateInput ? dateInput.value : "";
@@ -543,10 +545,11 @@
     if (!dateInput) return;
     var services = selectedServices();
     var date = dateInput.value;
+    var prevTime = timeSelect ? timeSelect.value : "";
 
     if (!cfg.bookingEndpoint) {
       if (timeSelect) timeSelect.value = "";
-      buildSlots();
+      buildSlots(prevTime);
       return;
     }
 
@@ -573,17 +576,17 @@
           refreshTech();
           return;
         }
-        renderTimes(slots);
+        renderTimes(slots, prevTime);
         refreshTech();
       })
       .catch(function () {
         // لو الشيت مش راضي يرد، منقفلش الفورم: المواعيد الثابتة وبس
-        buildSlots();
+        buildSlots(prevTime);
         refreshTech();
       });
   }
 
-  function buildSlots() {
+  function buildSlots(keepVal) {
     var s = cfg.slots || {};
     var list = [];
     if (s.times && s.times.length) {
@@ -594,7 +597,7 @@
         list.push(pad(Math.floor(mins / 60)) + ":" + pad(mins % 60));
       }
     }
-    renderTimes(list);
+    renderTimes(list, keepVal);
   }
 
   function setDateBounds() {
