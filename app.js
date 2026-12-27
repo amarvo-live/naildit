@@ -495,7 +495,7 @@
 
   // المواعيد: من الشيت لو الفورم متوصل، وإلا من الإعدادات
   function timeHint(text) {
-    var box = $("timeChips");
+    var box = $("#timeChips");
     if (!box) return;
     box.innerHTML = "";
     if (!text) return;
@@ -507,7 +507,7 @@
 
   function pickTime(t, btn) {
     if (timeSelect) timeSelect.value = t;
-    var box = $("timeChips");
+    var box = $("#timeChips");
     if (box) {
       $$(".time-chip", box).forEach(function (x) { x.classList.remove("is-on"); });
     }
@@ -516,7 +516,7 @@
   }
 
   function renderTimes(list) {
-    var box = $("timeChips");
+    var box = $("#timeChips");
     if (!box) return;
     var prev = timeSelect ? timeSelect.value : "";
     var keep = false;
