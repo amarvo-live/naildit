@@ -49,7 +49,7 @@ window.SALON = {
     { name: "Hard gel", price: 500, min: 120, colorOnly: true, group: "Nails",
       includes: "Hard gel overlay, one colour",
       extra: "Design, French tips and extra length are charged extra" },
-    { name: "Gel polish", price: 300, min: 90, colorOnly: true, group: "Nails",
+    { name: "Gel polish", price: 350, min: 90, colorOnly: true, group: "Nails",
       includes: "Gel polish on natural nails, one colour",
       extra: "Design, French tips and removing an old set are charged extra" },
     { name: "Design", price: null, min: 30, noPrice: true, group: "Nails",
