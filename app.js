@@ -97,32 +97,58 @@
 
   /* ================= الخدمات وطريقة الدفع ================= */
 
+  function serviceChip(s) {
+    var label = document.createElement("label");
+    label.className = "chip";
+    var input = document.createElement("input");
+    input.type = "checkbox";
+    input.name = "services";
+    input.value = s.name;
+    if (s.price != null) input.setAttribute("data-price", String(s.price));
+    var face = document.createElement("span");
+    face.className = "chip-face";
+    face.appendChild(document.createTextNode(s.name));
+    if (s.price != null) {
+      var em = document.createElement("em");
+      em.textContent = s.price + " EGP";
+      face.appendChild(em);
+    }
+    label.appendChild(input);
+    label.appendChild(face);
+    return label;
+  }
+
   function renderPickers() {
+
     if (servicePicker) {
       servicePicker.innerHTML = "";
+      var coreList = [], restList = [];
       (cfg.services || []).forEach(function (s) {
         if (s.online === false) return;   // خدمات واتساب بس مش بتظهر في الفورم
-        var label = document.createElement("label");
-        label.className = "chip";
-        var input = document.createElement("input");
-        input.type = "checkbox";
-        input.name = "services";
-        input.value = s.name;
-        if (s.price != null) input.setAttribute("data-price", String(s.price));
-        var face = document.createElement("span");
-        face.className = "chip-face";
-        face.appendChild(document.createTextNode(s.name));
-        if (s.price != null) {
-          var em = document.createElement("em");
-          em.textContent = s.price + " EGP";
-          face.appendChild(em);
-        }
-        label.appendChild(input);
-        label.appendChild(face);
-        servicePicker.appendChild(label);
+        if (s.core) coreList.push(s); else restList.push(s);
       });
+      coreList.forEach(function (s) { servicePicker.appendChild(serviceChip(s)); });
+      if (restList.length) {
+        var more = document.createElement("button");
+        more.type = "button";
+        more.className = "more-services";
+        more.id = "moreServices";
+        more.textContent = "More services and sets (" + restList.length + ")";
+        var extra = document.createElement("div");
+        extra.className = "service-extra";
+        extra.id = "serviceExtra";
+        extra.hidden = true;
+        restList.forEach(function (s) { extra.appendChild(serviceChip(s)); });
+        more.addEventListener("click", function () {
+          extra.hidden = !extra.hidden;
+          more.textContent = extra.hidden
+            ? "More services and sets (" + restList.length + ")"
+            : "Show fewer services";
+        });
+        servicePicker.appendChild(more);
+        servicePicker.appendChild(extra);
+      }
     }
-
     if (paymentPicker) {
       paymentPicker.innerHTML = "";
       var payOpts = (cfg.payments || []).slice();
@@ -444,12 +470,53 @@
         o.disabled = busyNow;
         techSelect.appendChild(o);
       });
+      var chosenBusy = false;
+      var chosenGone = false;
       if (prev) {
-        var keep = false;
+        var found = false;
         for (var i = 0; i < techSelect.options.length; i++) {
-          if (techSelect.options[i].value === prev && !techSelect.options[i].disabled) { keep = true; break; }
+          if (techSelect.options[i].value !== prev) continue;
+          found = true;
+          if (techSelect.options[i].disabled) {
+            chosenBusy = true;
+            techSelect.options[i].disabled = false;
+            techSelect.options[i].textContent = prettyStaff(prev) + " \u2014 \u0645\u0634 \u0641\u0627\u0636\u064a\u0629 \u0641\u064a \u0627\u0644\u0645\u064a\u0639\u0627\u062f \u062f\u0647";
+          }
+          break;
         }
-        techSelect.value = keep ? prev : "";
+        if (!found) {
+          chosenGone = true;
+          var oKeep = document.createElement("option");
+          oKeep.value = prev;
+          oKeep.textContent = prettyStaff(prev) + " \u2014 \u0645\u0634 \u0645\u062a\u0627\u062d\u0629 \u0641\u064a \u0627\u0644\u064a\u0648\u0645 \u062f\u0647";
+          techSelect.appendChild(oKeep);
+        }
+        techSelect.value = prev;
+      }
+      techNote(chosenBusy, chosenGone);
+    }
+
+    // ملاحظة تحت اختيار البنت — من غير ما نغيّر اختيار العميلة
+    function techNote(busy, gone) {
+      if (!techSelect) return;
+      var box = document.getElementById("techNote");
+      if (!box) {
+        box = document.createElement("p");
+        box.id = "techNote";
+        box.style.color = "#B23B2E";
+        box.style.fontSize = "13px";
+        box.style.margin = "6px 0 0";
+        techSelect.parentNode.appendChild(box);
+      }
+      if (busy) {
+        box.textContent = "\u0627\u0644\u0628\u0646\u062a \u0627\u0644\u0644\u064a \u0627\u062e\u062a\u0631\u062a\u0647\u0627 \u0645\u0634 \u0641\u0627\u0636\u064a\u0629 \u0641\u064a \u0627\u0644\u0645\u064a\u0639\u0627\u062f \u062f\u0647 \u2014 \u0627\u062e\u062a\u0627\u0631 \u0645\u064a\u0639\u0627\u062f \u062a\u0627\u0646\u064a \u0645\u0646 \u0627\u0644\u0645\u0648\u0627\u0639\u064a\u062f \u0627\u0644\u0641\u0627\u0636\u064a\u0629 \u0641\u0648\u0642\u060c \u0623\u0648 \u0627\u062e\u062a\u0627\u0631\u064a \u0628\u0646\u062a \u062a\u0627\u0646\u064a\u0629.";
+        box.style.display = "";
+      } else if (gone) {
+        box.textContent = "\u0627\u0644\u0628\u0646\u062a \u0627\u0644\u0644\u064a \u0627\u062e\u062a\u0631\u062a\u0647\u0627 \u0645\u0634 \u0645\u062a\u0627\u062d\u0629 \u0641\u064a \u0627\u0644\u064a\u0648\u0645 \u062f\u0647 \u2014 \u0627\u062e\u062a\u0627\u0631\u064a \u0628\u0646\u062a \u062a\u0627\u0646\u064a\u0629 \u0623\u0648 \u064a\u0648\u0645 \u062a\u0627\u0646\u064a.";
+        box.style.display = "";
+      } else {
+        box.textContent = "";
+        box.style.display = "none";
       }
     }
 
@@ -468,34 +535,73 @@
   }
 
   // المواعيد: من الشيت لو الفورم متوصل، وإلا من الإعدادات
-  function refreshSlots() {
-    if (!timeSelect) return;
-    var prev = timeSelect.value;
-    var services = selectedServices();
-    var date = dateInput ? dateInput.value : "";
+  function timeHint(text) {
+    var box = $("#timeChips");
+    if (!box) return;
+    box.innerHTML = "";
+    if (!text) return;
+    var p = document.createElement("p");
+    p.className = "time-hint";
+    p.textContent = text;
+    box.appendChild(p);
+  }
 
-    function reset(text, disabled) {
-      timeSelect.innerHTML = "";
-      var o = document.createElement("option");
-      o.value = ""; o.disabled = true; o.selected = true;
-      o.textContent = text;
-      timeSelect.appendChild(o);
-      timeSelect.disabled = !!disabled;
+  function pickTime(t, btn) {
+    if (timeSelect) timeSelect.value = t;
+    var box = $("#timeChips");
+    if (box) {
+      $$(".time-chip", box).forEach(function (x) { x.classList.remove("is-on"); });
     }
+    if (btn) btn.classList.add("is-on");
+    refreshTech();
+  }
+
+  function renderTimes(list, keepVal) {
+    var box = $("#timeChips");
+    if (!box) return;
+    var prev = (keepVal === undefined || keepVal === null)
+      ? (timeSelect ? timeSelect.value : "")
+      : keepVal;
+    var keep = false;
+    box.innerHTML = "";
+    var date = dateInput ? dateInput.value : "";
+    list.forEach(function (t) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "time-chip";
+      b.setAttribute("data-time", t);
+      b.textContent = prettyTime(t);
+      if (lastBooked && lastBooked.date === date && lastBooked.time === t) {
+        b.textContent = prettyTime(t) + " \u2014 booked";
+        b.disabled = true;
+      }
+      if (t === prev) { b.classList.add("is-on"); keep = true; }
+      b.addEventListener("click", function () { pickTime(t, b); });
+      box.appendChild(b);
+    });
+    if (timeSelect) timeSelect.value = keep ? prev : "";
+  }
+
+  function refreshSlots() {
+    if (!dateInput) return;
+    var services = selectedServices();
+    var date = dateInput.value;
+    var prevTime = timeSelect ? timeSelect.value : "";
 
     if (!cfg.bookingEndpoint) {
-      reset("Select", false);
-      buildSlots();
-      if (prev) timeSelect.value = prev;
+      if (timeSelect) timeSelect.value = "";
+      buildSlots(prevTime);
       return;
     }
 
-    if (!date || !services.length) {
-      reset("Pick services and a day first", true);
+    if (!date) {
+      if (timeSelect) timeSelect.value = "";
+      timeHint("Pick a day first");
       return;
     }
 
-    reset("Looking for times…", true);
+    if (timeSelect) timeSelect.value = "";
+    timeHint("Looking for times\u2026");
 
     fetch(endpointUrl("action=slots&date=" + encodeURIComponent(date)
                       + "&services=" + encodeURIComponent(services.join(","))
@@ -507,53 +613,32 @@
         if (!out || !out.ok) throw new Error("slots");
         var slots = out.slots || [];
         if (!slots.length) {
-          reset("No free times that day, try another day", true);
+          timeHint("No free times that day, try another day");
+          refreshTech();
           return;
         }
-        reset("Select", false);
-        slots.forEach(function (t) {
-          var o = document.createElement("option");
-          o.value = t;
-          o.textContent = prettyTime(t);
-          if (lastBooked && lastBooked.date === date && lastBooked.time === t) {
-            o.textContent = prettyTime(t) + " \u2014 booked";
-            o.disabled = true;
-          }
-          timeSelect.appendChild(o);
-        });
-        if (prev && slots.indexOf(prev) !== -1) timeSelect.value = prev;
+        renderTimes(slots, prevTime);
         refreshTech();
       })
       .catch(function () {
         // لو الشيت مش راضي يرد، منقفلش الفورم: المواعيد الثابتة وبس
-        reset("Select", false);
-        buildSlots();
-        if (prev) timeSelect.value = prev;
+        buildSlots(prevTime);
         refreshTech();
       });
   }
 
-  function buildSlots() {
-    if (!timeSelect) return;
+  function buildSlots(keepVal) {
     var s = cfg.slots || {};
+    var list = [];
     if (s.times && s.times.length) {
-      s.times.forEach(function (value) {
-        var opt = document.createElement("option");
-        opt.value = value;
-        opt.textContent = prettyTime(value);
-        timeSelect.appendChild(opt);
-      });
-      return;
+      list = s.times.slice();
+    } else {
+      var start = s.start || 13, end = s.end || 19, step = s.step || 90;
+      for (var mins = start * 60; mins <= end * 60; mins += step) {
+        list.push(pad(Math.floor(mins / 60)) + ":" + pad(mins % 60));
+      }
     }
-    var start = s.start || 13, end = s.end || 19, step = s.step || 90;
-    for (var mins = start * 60; mins <= end * 60; mins += step) {
-      var h = Math.floor(mins / 60), m = mins % 60;
-      var value = pad(h) + ":" + pad(m);
-      var opt = document.createElement("option");
-      opt.value = value;
-      opt.textContent = prettyTime(value);
-      timeSelect.appendChild(opt);
-    }
+    renderTimes(list, keepVal);
   }
 
   function setDateBounds() {
@@ -1330,4 +1415,5 @@
     init();
   }
 })();
+
 
