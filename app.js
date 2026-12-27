@@ -891,6 +891,19 @@
     preview.hidden = false;
   }
 
+  // Meta Pixel: Lead مرة واحدة لكل حجز اتأكد إنه اتسجل في الشيت
+  function trackLeadOnce(data) {
+    if (!data || data._leadSent) return;
+    data._leadSent = true;
+    if (typeof window.fbq !== "function") return;
+    var value = Number(data.total) || 0;
+    var params = { currency: "EGP" };
+    if (value > 0) params.value = value;
+    var opts = {};
+    if (data.code) { params.content_name = "Booking"; opts.eventID = "lead-" + data.code; }
+    try { window.fbq("track", "Lead", params, opts); } catch (e) {}
+  }
+
   function submitBooking(data, button) {
     var label = $(".submit-label", button);
 
@@ -918,6 +931,7 @@
 
     function finish(verified) {
       if (verified) clearPending();
+      if (verified) trackLeadOnce(data);
       if (verified) {
         Promise.resolve(shotPromise).then(function (shot) {
           if (!shot || !data.code) return;
@@ -1288,3 +1302,4 @@
     init();
   }
 })();
+
