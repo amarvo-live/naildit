@@ -284,7 +284,9 @@ src="https://www.facebook.com/tr?id=1086726161103510&ev=PageView&noscript=1"
       return '<span class="' + (x.off ? 'gone' : '') + '"' + (x.colour && !x.off ? ' style="background:' + x.colour + '"' : '') + '>'
         + x.name + (x.off ? ' (أجازة)' : ' · ' + x.count) + '</span>';
     }).join("") + '</div>';
-    html += '<div class="dline"><b>مواعيد فاضية:</b> ' + ((s.freeSlots || []).length ? s.freeSlots.join(' · ') : 'مفيش') + '</div>';
+    (s.staffFree || []).forEach(function (f) {
+      html += '<div class="dline"><b>' + f.name + ' — فاضي:</b> ' + ((f.free || []).length ? f.free.join('، ') : 'مفيش') + '</div>';
+    });
     if ((s.roomSlots || []).length) html += '<div class="dline"><b>فيه مكان:</b> ' + s.roomSlots.join(' · ') + '</div>';
     if ((s.offStaff || []).length) html += '<div class="dline"><b>في أجازة:</b> ' + s.offStaff.join(' · ') + '</div>';
     html += '</div>';
