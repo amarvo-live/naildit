@@ -498,6 +498,7 @@
 
     fetch(endpointUrl("action=slots&date=" + encodeURIComponent(date)
                       + "&services=" + encodeURIComponent(services.join(","))
+                      + "&tech=" + encodeURIComponent(techSelect ? techSelect.value : "")
                       + "&_=" + Date.now()),
           { method: "GET", redirect: "follow", cache: "no-store" })
       .then(function (res) { return res.json(); })
@@ -1120,6 +1121,7 @@
 
     if (dateInput) dateInput.addEventListener("change", refreshSlots);
     if (timeSelect) timeSelect.addEventListener("change", refreshTech);
+    if (techSelect) techSelect.addEventListener("change", refreshSlots);
 
     var again = $("#doneAgain");
     if (again) {
