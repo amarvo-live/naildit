@@ -214,7 +214,16 @@ src="https://www.facebook.com/tr?id=1086726161103510&ev=PageView&noscript=1"
         o.value = name; o.textContent = name;
         sel.appendChild(o);
       });
-      if (keep) sel.value = keep;
+      if (keep) {
+        sel.value = keep;
+        if (sel.value !== keep) {
+          // الاسم اللي العميلة اختارته مش في ليستة اليوم — بنرجّعه زي ما هو بدل ما نرجّع «أي حد» بالسكوت
+          var oKeep = document.createElement("option");
+          oKeep.value = keep; oKeep.textContent = keep;
+          sel.appendChild(oKeep);
+          sel.value = keep;
+        }
+      }
     }).catch(function () {});
   }
 
