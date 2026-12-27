@@ -470,12 +470,53 @@
         o.disabled = busyNow;
         techSelect.appendChild(o);
       });
+      var chosenBusy = false;
+      var chosenGone = false;
       if (prev) {
-        var keep = false;
+        var found = false;
         for (var i = 0; i < techSelect.options.length; i++) {
-          if (techSelect.options[i].value === prev && !techSelect.options[i].disabled) { keep = true; break; }
+          if (techSelect.options[i].value !== prev) continue;
+          found = true;
+          if (techSelect.options[i].disabled) {
+            chosenBusy = true;
+            techSelect.options[i].disabled = false;
+            techSelect.options[i].textContent = prettyStaff(prev) + " \u2014 \u0645\u0634 \u0641\u0627\u0636\u064a\u0629 \u0641\u064a \u0627\u0644\u0645\u064a\u0639\u0627\u062f \u062f\u0647";
+          }
+          break;
         }
-        techSelect.value = keep ? prev : "";
+        if (!found) {
+          chosenGone = true;
+          var oKeep = document.createElement("option");
+          oKeep.value = prev;
+          oKeep.textContent = prettyStaff(prev) + " \u2014 \u0645\u0634 \u0645\u062a\u0627\u062d\u0629 \u0641\u064a \u0627\u0644\u064a\u0648\u0645 \u062f\u0647";
+          techSelect.appendChild(oKeep);
+        }
+        techSelect.value = prev;
+      }
+      techNote(chosenBusy, chosenGone);
+    }
+
+    // ملاحظة تحت اختيار البنت — من غير ما نغيّر اختيار العميلة
+    function techNote(busy, gone) {
+      if (!techSelect) return;
+      var box = document.getElementById("techNote");
+      if (!box) {
+        box = document.createElement("p");
+        box.id = "techNote";
+        box.style.color = "#B23B2E";
+        box.style.fontSize = "13px";
+        box.style.margin = "6px 0 0";
+        techSelect.parentNode.appendChild(box);
+      }
+      if (busy) {
+        box.textContent = "\u0627\u0644\u0628\u0646\u062a \u0627\u0644\u0644\u064a \u0627\u062e\u062a\u0631\u062a\u0647\u0627 \u0645\u0634 \u0641\u0627\u0636\u064a\u0629 \u0641\u064a \u0627\u0644\u0645\u064a\u0639\u0627\u062f \u062f\u0647 \u2014 \u0627\u062e\u062a\u0627\u0631 \u0645\u064a\u0639\u0627\u062f \u062a\u0627\u0646\u064a \u0645\u0646 \u0627\u0644\u0645\u0648\u0627\u0639\u064a\u062f \u0627\u0644\u0641\u0627\u0636\u064a\u0629 \u0641\u0648\u0642\u060c \u0623\u0648 \u0627\u062e\u062a\u0627\u0631\u064a \u0628\u0646\u062a \u062a\u0627\u0646\u064a\u0629.";
+        box.style.display = "";
+      } else if (gone) {
+        box.textContent = "\u0627\u0644\u0628\u0646\u062a \u0627\u0644\u0644\u064a \u0627\u062e\u062a\u0631\u062a\u0647\u0627 \u0645\u0634 \u0645\u062a\u0627\u062d\u0629 \u0641\u064a \u0627\u0644\u064a\u0648\u0645 \u062f\u0647 \u2014 \u0627\u062e\u062a\u0627\u0631\u064a \u0628\u0646\u062a \u062a\u0627\u0646\u064a\u0629 \u0623\u0648 \u064a\u0648\u0645 \u062a\u0627\u0646\u064a.";
+        box.style.display = "";
+      } else {
+        box.textContent = "";
+        box.style.display = "none";
       }
     }
 
