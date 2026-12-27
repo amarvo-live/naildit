@@ -286,8 +286,11 @@ src="https://www.facebook.com/tr?id=1086726161103510&ev=PageView&noscript=1"
             var range = String(b.notes || "").match(/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/);
             var when = range ? (pretty12(range[1]) + " – " + pretty12(range[2])) : pretty12(b.time);
             var who = b.client || "—";
+            var srcM = String(b.notes || "").match(/Source:\s*([^\u00b7]+)/);
+            var srcLine = srcM ? '<br><span class="hint">المصدر: ' + srcM[1].trim() + '</span>' : '';
             return '<div class="brow"><b>' + when + '</b> · ' + who
               + (b.services ? '<br><span class="hint">' + b.services + '</span>' : '')
+              + srcLine
               + '</div>';
           }).join("");
           return head + body;
